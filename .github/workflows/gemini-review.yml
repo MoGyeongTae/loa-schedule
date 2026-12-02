@@ -109,8 +109,7 @@ jobs:
                 ]
               }
             }
-          extensions: |
-            [
-              "https://github.com/gemini-cli-extensions/code-review"
-            ]
-          prompt: '/pr-code-review'
+          # The code-review extension is not used: with run-gemini-cli@v0 its install
+          # hangs on a second consent prompt (run-gemini-cli#533, fixed on main in #542
+          # but not released yet). Use the action's bundled /gemini-review prompt.
+          prompt: '/gemini-review'
