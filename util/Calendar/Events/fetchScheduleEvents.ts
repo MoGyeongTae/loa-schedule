@@ -12,7 +12,7 @@ export const fetchScheduleEvents = async (
   });
 
   const response = await apiFetch(
-    `/schedule-events?${params.toString()}`,
+    `/api/schedule/events?${params.toString()}`,
   );
 
   if (!response.ok) {
@@ -20,4 +20,14 @@ export const fetchScheduleEvents = async (
   }
 
   return response.json();
+};
+
+export const deleteScheduleEvent = async (id: number): Promise<void> => {
+  const response = await apiFetch(`/api/schedule/events/${id}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw new Error(`일정 삭제 실패: ${response.status}`);
+  }
 };
