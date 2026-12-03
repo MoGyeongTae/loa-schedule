@@ -62,25 +62,43 @@ jobs:
           gcp_workload_identity_provider: '${{ vars.GCP_WIF_PROVIDER }}'
           gemini_api_key: '${{ secrets.GEMINI_API_KEY }}'
           gemini_cli_version: '0.72.0'
-          gemini_debug: 'true'
+          gemini_debug: '${{ fromJSON(vars.GEMINI_DEBUG || vars.ACTIONS_STEP_DEBUG || false) }}'
           gemini_model: '${{ vars.GEMINI_MODEL }}'
           google_api_key: '${{ secrets.GOOGLE_API_KEY }}'
           use_gemini_code_assist: '${{ vars.GOOGLE_GENAI_USE_GCA }}'
           use_vertex_ai: '${{ vars.GOOGLE_GENAI_USE_VERTEXAI }}'
-          upload_artifacts: 'true'
+          upload_artifacts: '${{ vars.UPLOAD_ARTIFACTS }}'
           workflow_name: 'gemini-review'
           # Explicitly set the PR number to handle `issue_comment` triggers (which GitHub treats as issues, not PRs)
           github_pr_number: '${{ github.event.pull_request.number }}'
-          # Shell is excluded so the --yolo run cannot explore the repo; it must use the
-          # github MCP tools. tools.exclude is an exact-name DENY rule and does not touch
-          # MCP tools (tools.core would turn into a '*' DENY in 0.72.0 and drop them).
+          # Built-in shell, file, search, web and subagent tools are excluded so the --yolo
+          # run cannot explore the repo or reach the network; it must use the github MCP
+          # tools. Names are the built-in tool names of Gemini CLI 0.72.0. tools.exclude is
+          # an exact-name DENY rule and does not touch MCP tools (tools.core would turn into
+          # a '*' DENY in 0.72.0 and drop them). update_topic is left enabled.
           settings: |-
             {
               "model": {
                 "maxSessionTurns": 10
               },
               "tools": {
-                "exclude": ["run_shell_command"]
+                "exclude": [
+                  "run_shell_command",
+                  "list_background_processes",
+                  "read_background_output",
+                  "read_file",
+                  "read_many_files",
+                  "write_file",
+                  "replace",
+                  "list_directory",
+                  "glob",
+                  "grep_search",
+                  "web_fetch",
+                  "google_web_search",
+                  "invoke_agent",
+                  "activate_skill",
+                  "write_todos"
+                ]
               },
               "telemetry": {
                 "enabled": true,
@@ -143,8 +161,7 @@ jobs:
             ### 1단계: 정보 수집
 
             1. `pull_request_read`(method `get`)로 제목, 본문, 메타데이터를 가져옵니다.
-            2. `pull_request_read`(method `get_files`)로 변경된 파일 목록을 가져옵니다.
-            3. `pull_request_read`(method `get_diff`)로 diff를 가져와 아래 기준으로 검토합니다.
+            2. `pull_request_read`(method `get_diff`)로 변경된 파일 목록과 diff를 함께 가져와 아래 기준으로 검토합니다. 파일 목록은 diff의 파일 헤더에서 확인하고, `get_files`는 호출하지 마세요.
 
             ### 2단계: 리뷰 기준 (우선순위 순)
 
