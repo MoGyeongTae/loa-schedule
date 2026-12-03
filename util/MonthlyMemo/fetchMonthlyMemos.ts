@@ -102,3 +102,14 @@ export const updateMonthlyMemo = async (
 
   return response.json();
 };
+
+// 메모 삭제 (성공 시 204, 본문 없음)
+export const deleteMonthlyMemo = async (id: number): Promise<void> => {
+  const response = await apiFetch(`/api/memo/${id}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readErrorMessage(response, "메모 삭제 실패"));
+  }
+};
