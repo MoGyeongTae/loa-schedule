@@ -1,6 +1,11 @@
 import { clearAccessToken, getAccessToken } from "@/util/Auth/token";
 
-export const API_BASE_URL = "http://localhost:3001";
+// 브라우저 번들에 인라인되도록 NEXT_PUBLIC_ 접두사 변수를 직접 참조한다(빌드 시점에 값이 고정됨).
+// 값이 없으면 로컬 개발 편의를 위해 http://localhost:3001 로 대체한다.
+// 끝의 "/"는 제거해 `${API_BASE_URL}${path}`가 이중 슬래시가 되지 않게 한다.
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001"
+).replace(/\/+$/, "");
 
 function isLoginPath(path: string): boolean {
   return path.split("?")[0] === "/api/auth/login";

@@ -16,3 +16,6 @@ export interface CreateMonthlyMemoInput {
   title: string;
   body: string;
 }
+
+// 수정 시 보낼 필드 (최소 1개)
+export type UpdateMonthlyMemoInput = Partial<CreateMonthlyMemoInput>;
