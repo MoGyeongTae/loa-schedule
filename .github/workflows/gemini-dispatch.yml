@@ -46,6 +46,8 @@ jobs:
     # For PRs: only if not from a fork, and not the dev -> main release PR
     #   (commits on dev were already reviewed in their feature -> dev PRs;
     #    use an @gemini-cli /review comment to review it manually if needed)
+    #   PRs labeled chore/release are skipped in the 'Extract command' step
+    #   (labels are re-read from the API there, see the comment in that step)
     # For issues: only on open/reopen
     # For comments: only if user types @gemini-cli and is OWNER/MEMBER/COLLABORATOR
     if: |-
@@ -97,7 +99,25 @@ jobs:
             core.setOutput('request', request);
 
             if (eventType === 'pull_request.opened') {
-              core.setOutput('command', 'review');
+              // Skip the automatic review for PRs labeled chore/release.
+              // `gh pr create --label` adds labels in a separate API call after
+              // the PR is created, so the opened payload may not include them yet.
+              // Wait briefly and re-read the current labels from the API instead.
+              const skipLabels = ['chore', 'release'];
+              await new Promise((resolve) => setTimeout(resolve, 10000));
+              const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+              });
+              const names = labels.map((label) => label.name);
+              core.info(`PR labels: ${JSON.stringify(names)}`);
+              if (names.some((name) => skipLabels.includes(name))) {
+                core.info('Skipping automatic review (chore/release label).');
+                core.setOutput('command', 'skip');
+              } else {
+                core.setOutput('command', 'review');
+              }
             } else if (['issues.opened', 'issues.reopened'].includes(eventType)) {
               core.setOutput('command', 'triage');
             } else if (request.startsWith("@gemini-cli /review")) {
@@ -115,6 +135,8 @@ jobs:
             }
 
       - name: 'Acknowledge request'
+        if: |-
+          ${{ steps.extract_command.outputs.command != 'skip' }}
         env:
           GITHUB_TOKEN: '${{ steps.mint_identity_token.outputs.token || secrets.GITHUB_TOKEN || github.token }}'
           ISSUE_NUMBER: '${{ github.event.pull_request.number || github.event.issue.number }}'
