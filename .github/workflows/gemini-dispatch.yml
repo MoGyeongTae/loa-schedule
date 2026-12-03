@@ -102,17 +102,24 @@ jobs:
               // Skip the automatic review for PRs labeled chore/release.
               // `gh pr create --label` adds labels in a separate API call after
               // the PR is created, so the opened payload may not include them yet.
-              // Wait briefly and re-read the current labels from the API instead.
+              // If the payload has no skip label, wait briefly and re-read the
+              // current labels from the API.
               const skipLabels = ['chore', 'release'];
-              await new Promise((resolve) => setTimeout(resolve, 10000));
-              const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.payload.pull_request.number,
-              });
-              const names = labels.map((label) => label.name);
-              core.info(`PR labels: ${JSON.stringify(names)}`);
-              if (names.some((name) => skipLabels.includes(name))) {
+              const hasSkipLabel = (names) =>
+                names.some((name) => skipLabels.includes(name.toLowerCase()));
+              let names = (context.payload.pull_request.labels || []).map((label) => label.name);
+              core.info(`PR labels (payload): ${JSON.stringify(names)}`);
+              if (!hasSkipLabel(names)) {
+                await new Promise((resolve) => setTimeout(resolve, 10000));
+                const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.payload.pull_request.number,
+                });
+                names = labels.map((label) => label.name);
+                core.info(`PR labels (API): ${JSON.stringify(names)}`);
+              }
+              if (hasSkipLabel(names)) {
                 core.info('Skipping automatic review (chore/release label).');
                 core.setOutput('command', 'skip');
               } else {
