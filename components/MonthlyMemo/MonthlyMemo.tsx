@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import dayjs from "dayjs";
 import { useMonthlyMemos } from "@/hooks/MonthlyMemo/useMonthlyMemos";
+import type { MonthlyMemoData } from "@/types/MonthlyMemo/MonthlyMemo";
+import { canManageSchedule, getAuthUser } from "@/util/Auth/session";
+import { deleteMonthlyMemo } from "@/util/MonthlyMemo/fetchMonthlyMemos";
 import {
   currentMemoMonth,
   formatMemoMonthLabel,
@@ -38,6 +41,34 @@ const MonthlyMemo = () => {
     setMonth(parseMemoMonth(memoMonthParam));
   }
   const { memos, loading, error, reload } = useMonthlyMemos(month);
+  // 메모 목록은 브라우저에서만 그려지므로 초기값에서 토큰을 읽어도 하이드레이션과 어긋나지 않음
+  const [authUser] = useState(() =>
+    typeof window === "undefined" ? null : getAuthUser(),
+  );
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleDelete = async (memo: MonthlyMemoData) => {
+    if (!window.confirm(`"${memo.title}" 메모를 삭제할까요?`)) {
+      return;
+    }
+
+    setDeletingId(memo.id);
+    setDeleteError(null);
+
+    try {
+      await deleteMonthlyMemo(memo.id);
+      reload();
+    } catch (deleteFailure) {
+      console.error("monthly-memo-delete", deleteFailure);
+      setDeleteError(
+        (deleteFailure instanceof Error && deleteFailure.message) ||
+          "메모를 삭제하지 못했습니다.",
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   return (
     <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-8">
@@ -76,6 +107,12 @@ const MonthlyMemo = () => {
             메모 추가
           </Link>
         </div>
+
+        {deleteError ? (
+          <p role="alert" className="mb-3 text-center text-xs text-red-500 dark:text-red-400">
+            {deleteError}
+          </p>
+        ) : null}
 
         {loading ? (
           <p className="px-4 py-10 text-center text-sm text-zinc-400">
@@ -121,6 +158,18 @@ const MonthlyMemo = () => {
                       {memo.body}
                     </p>
                   </div>
+                  {canManageSchedule(memo.uid, authUser) ? (
+                    <div className="flex shrink-0 items-start gap-1">
+                      <button
+                        type="button"
+                        disabled={deletingId === memo.id}
+                        onClick={() => handleDelete(memo)}
+                        className="cursor-pointer rounded-full px-2 py-0.5 text-xs font-medium text-red-500 hover:bg-red-50 disabled:cursor-default disabled:opacity-60 dark:text-red-400 dark:hover:bg-[#2a1a1a]"
+                      >
+                        {deletingId === memo.id ? "삭제 중" : "삭제"}
+                      </button>
+                    </div>
+                  ) : null}
                 </article>
               </li>
             ))}
