@@ -14,7 +14,6 @@ import { findOverlapDays } from "@/util/Calendar/Events/findOverlapDays";
 import { useScheduleEvents } from "@/hooks/Calendar/useScheduleEvents";
 import { CALENDAR_MIN_TIME } from "@/util/Calendar/calendarTime";
 import type { CalendarEvent } from "@/types/Calendar/CalendarEvent";
-import type { Person } from "@/types/Calendar/Person";
 
 dayjs.locale("ko");
 
@@ -23,11 +22,6 @@ const localizer = dayjsLocalizer(dayjs);
 type DateRange = {
   start: Dayjs;
   end: Dayjs;
-};
-
-type EventColors = {
-  bgColor: string;
-  textColor: string;
 };
 
 function getRangeBounds(range: Date[] | { start: Date; end: Date }): DateRange {
@@ -42,48 +36,6 @@ function getRangeBounds(range: Date[] | { start: Date; end: Date }): DateRange {
     start: dayjs(range.start).startOf("day"),
     end: dayjs(range.end).endOf("day"),
   };
-}
-
-function nthWeekdayOfMonth(month: Dayjs, weekday: number, nth: number) {
-  const first = month.startOf("month");
-  const offset = (weekday - first.day() + 7) % 7;
-  return first.add(offset + (nth - 1) * 7, "day");
-}
-
-function expandMonthlyNthWeekday(
-  title: string,
-  person: Person,
-  weekday: number,
-  nth: number,
-  range: DateRange,
-  colors: EventColors,
-): CalendarEvent[] {
-  const events: CalendarEvent[] = [];
-  let cursor = range.start.startOf("month");
-  const lastMonth = range.end.endOf("month");
-
-  while (cursor.isBefore(lastMonth) || cursor.isSame(lastMonth, "month")) {
-    const date = nthWeekdayOfMonth(cursor, weekday, nth);
-
-    if (
-      date.isSame(cursor, "month") &&
-      (date.isAfter(range.start, "day") || date.isSame(range.start, "day")) &&
-      (date.isBefore(range.end, "day") || date.isSame(range.end, "day"))
-    ) {
-      events.push({
-        title,
-        person,
-        start: date.toDate(),
-        end: date.add(1, "day").toDate(),
-        allDay: true,
-        ...colors,
-      });
-    }
-
-    cursor = cursor.add(1, "month");
-  }
-
-  return events;
 }
 
 const messages = {
@@ -132,10 +84,6 @@ const ScheduleCalendar = () => {
           endMinute: 0,
         },
       ),
-      // ...expandMonthlyNthWeekday("팀 정기회의", 2, 2, range, {
-      //   bgColor: "#ea580c",
-      //   textColor: "#ffffff",
-      // }),
       ...expandCycleDays(
         dayjs("2026-08-03"),
         [

@@ -72,8 +72,6 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
         if (!response.ok) {
           throw new Error("Failed to add schedule");
         }
-        const data = await response.json();
-        console.log(data);
       } catch (error) {
         console.error(error);
       }
@@ -84,10 +82,8 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
       router,
       title,
       startDate,
-      allDay,
       startTime,
       endTime,
-      repeat,
       weekdays,
       color,
     ],

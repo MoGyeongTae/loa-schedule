@@ -23,11 +23,6 @@ type DateRange = {
   end: Dayjs;
 };
 
-type EventColors = {
-  bgColor: string;
-  textColor: string;
-};
-
 type DayCalendarProps = {
   date: string;
 };
@@ -65,10 +60,6 @@ const DayCalendar = ({ date }: DayCalendarProps) => {
           endMinute: 0,
         },
       ),
-      // ...expandMonthlyNthWeekday("팀 정기회의", 2, 2, range, {
-      //   bgColor: "#ea580c",
-      //   textColor: "#ffffff",
-      // }),
       ...expandCycleDays(
         dayjs("2026-08-03"),
         [
