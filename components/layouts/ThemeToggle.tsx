@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const THEME_KEY = "theme";
 
@@ -9,17 +9,24 @@ function applyTheme(theme: "dark" | "light") {
   localStorage.setItem(THEME_KEY, theme);
 }
 
-const ThemeToggle = () => {
-  const [isDark, setIsDark] = useState(false);
+// <html>의 dark 클래스 변화를 구독
+function subscribeTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  return () => observer.disconnect();
+}
 
-  useEffect(() => {
-    setIsDark(document.documentElement.classList.contains("dark"));
-  }, []);
+const getIsDark = () => document.documentElement.classList.contains("dark");
+const getServerIsDark = () => false;
+
+const ThemeToggle = () => {
+  const isDark = useSyncExternalStore(subscribeTheme, getIsDark, getServerIsDark);
 
   const toggleTheme = () => {
-    const next = isDark ? "light" : "dark";
-    applyTheme(next);
-    setIsDark(next === "dark");
+    applyTheme(isDark ? "light" : "dark");
   };
 
   return (

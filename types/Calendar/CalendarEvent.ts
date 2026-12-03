@@ -5,5 +5,6 @@ export type CalendarEvent = RBCEvent & {
   bgColor: string;
   textColor: string;
   person: Person;
+  id?: number;
   uid?: number;
 };
