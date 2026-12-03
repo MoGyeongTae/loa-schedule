@@ -14,7 +14,8 @@ const readErrorMessage = async (
       data &&
       typeof data === "object" &&
       "error" in data &&
-      typeof data.error === "string"
+      typeof data.error === "string" &&
+      data.error.trim()
     ) {
       return data.error;
     }

@@ -51,9 +51,8 @@ const AddMemoForm = () => {
     } catch (submitError) {
       console.error("create-monthly-memo", submitError);
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "메모를 저장하지 못했습니다.",
+        (submitError instanceof Error && submitError.message) ||
+          "메모를 저장하지 못했습니다.",
       );
       setSaving(false);
     }
@@ -72,6 +71,8 @@ const AddMemoForm = () => {
           <input
             required
             type="month"
+            placeholder="YYYY-MM"
+            pattern="[0-9]{4}-(0[1-9]|1[0-2])"
             value={month}
             onChange={(event) => setMonth(event.target.value)}
             className={`${INPUT_CLASS} dark:[color-scheme:dark]`}

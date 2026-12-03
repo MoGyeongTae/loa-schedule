@@ -30,15 +30,14 @@ export const useMonthlyMemos = (month: string) => {
         if (!ignore) setState({ key: requestKey, memos, error: null });
       })
       .catch((error: unknown) => {
-        console.error("monthly-memos", error);
         if (!ignore) {
+          console.error("monthly-memos", error);
           setState({
             key: requestKey,
             memos: [],
             error:
-              error instanceof Error
-                ? error.message
-                : "메모를 불러오지 못했습니다.",
+              (error instanceof Error && error.message) ||
+              "메모를 불러오지 못했습니다.",
           });
         }
       });

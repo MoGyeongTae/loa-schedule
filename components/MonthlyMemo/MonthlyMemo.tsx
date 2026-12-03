@@ -29,9 +29,14 @@ const emptyMessage = (month: string): string => {
 // 캘린더와 별개로 자체 월 상태를 가지는 월별 메모 위젯
 const MonthlyMemo = () => {
   const searchParams = useSearchParams();
-  const [month, setMonth] = useState(() =>
-    parseMemoMonth(searchParams.get("memoMonth")),
-  );
+  const memoMonthParam = searchParams.get("memoMonth");
+  const [month, setMonth] = useState(() => parseMemoMonth(memoMonthParam));
+  // 같은 경로에서 주소의 memoMonth만 바뀌면(홈 링크, 뒤로/앞으로) 위젯 달을 다시 맞춤
+  const [prevMemoMonthParam, setPrevMemoMonthParam] = useState(memoMonthParam);
+  if (memoMonthParam !== prevMemoMonthParam) {
+    setPrevMemoMonthParam(memoMonthParam);
+    setMonth(parseMemoMonth(memoMonthParam));
+  }
   const { memos, loading, error, reload } = useMonthlyMemos(month);
 
   return (
