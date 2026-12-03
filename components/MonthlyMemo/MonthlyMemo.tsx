@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import dayjs from "dayjs";
 import { useMonthlyMemos } from "@/hooks/MonthlyMemo/useMonthlyMemos";
+import { canManageSchedule, getAuthUser } from "@/util/Auth/session";
 import {
   currentMemoMonth,
   formatMemoMonthLabel,
@@ -14,6 +15,9 @@ import {
 
 const NAV_BUTTON_CLASS =
   "flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-base leading-none text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-[#23242b] dark:hover:text-white";
+
+const MEMO_ACTION_CLASS =
+  "rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-500 dark:hover:bg-[#23242b] dark:hover:text-zinc-200";
 
 const emptyMessage = (month: string): string => {
   const diff = dayjs(`${month}-01`).diff(
@@ -38,6 +42,10 @@ const MonthlyMemo = () => {
     setMonth(parseMemoMonth(memoMonthParam));
   }
   const { memos, loading, error, reload } = useMonthlyMemos(month);
+  // 수정/삭제 버튼 노출용 (관리자 또는 작성자). 최종 권한 판단은 서버
+  const [authUser] = useState(() =>
+    typeof window === "undefined" ? null : getAuthUser(),
+  );
 
   return (
     <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-8">
@@ -121,6 +129,16 @@ const MonthlyMemo = () => {
                       {memo.body}
                     </p>
                   </div>
+                  {canManageSchedule(memo.uid, authUser) && (
+                    <div className="-mr-2 flex shrink-0 items-start gap-0.5">
+                      <Link
+                        href={`/memo/${memo.id}/edit`}
+                        className={MEMO_ACTION_CLASS}
+                      >
+                        수정
+                      </Link>
+                    </div>
+                  )}
                 </article>
               </li>
             ))}
