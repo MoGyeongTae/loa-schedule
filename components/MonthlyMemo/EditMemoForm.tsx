@@ -105,6 +105,7 @@ const EditMemoForm = ({ memoId }: { memoId: string }) => {
 
   return (
     <MemoForm
+      key={memo.id}
       initialValues={{ month: memo.month, title: memo.title, body: memo.body }}
       submitLabel="저장"
       failureMessage="메모를 수정하지 못했습니다."

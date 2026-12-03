@@ -138,7 +138,9 @@ const MemoForm = ({
       <div className="mt-6 flex justify-end gap-2">
         <button
           type="button"
-          onClick={() => router.push(`/?memoMonth=${parseMemoMonth(month)}`)}
+          onClick={() =>
+            router.push(`/?memoMonth=${parseMemoMonth(initialValues.month)}`)
+          }
           className="cursor-pointer rounded-lg px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-[#23242b]"
         >
           취소
