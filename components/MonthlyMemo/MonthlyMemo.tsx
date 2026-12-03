@@ -34,11 +34,13 @@ const MonthlyMemo = () => {
   const searchParams = useSearchParams();
   const memoMonthParam = searchParams.get("memoMonth");
   const [month, setMonth] = useState(() => parseMemoMonth(memoMonthParam));
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   // 같은 경로에서 주소의 memoMonth만 바뀌면(홈 링크, 뒤로/앞으로) 위젯 달을 다시 맞춤
   const [prevMemoMonthParam, setPrevMemoMonthParam] = useState(memoMonthParam);
   if (memoMonthParam !== prevMemoMonthParam) {
     setPrevMemoMonthParam(memoMonthParam);
     setMonth(parseMemoMonth(memoMonthParam));
+    setDeleteError(null);
   }
   const { memos, loading, error, reload } = useMonthlyMemos(month);
   // 메모 목록은 브라우저에서만 그려지므로 초기값에서 토큰을 읽어도 하이드레이션과 어긋나지 않음
@@ -46,9 +48,12 @@ const MonthlyMemo = () => {
     typeof window === "undefined" ? null : getAuthUser(),
   );
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleDelete = async (memo: MonthlyMemoData) => {
+    if (deletingId !== null) {
+      return;
+    }
+
     if (!window.confirm(`"${memo.title}" 메모를 삭제할까요?`)) {
       return;
     }
@@ -79,7 +84,10 @@ const MonthlyMemo = () => {
               <button
                 type="button"
                 aria-label="이전 달"
-                onClick={() => setMonth((current) => shiftMemoMonth(current, -1))}
+                onClick={() => {
+                  setMonth((current) => shiftMemoMonth(current, -1));
+                  setDeleteError(null);
+                }}
                 className={NAV_BUTTON_CLASS}
               >
                 ‹
@@ -90,7 +98,10 @@ const MonthlyMemo = () => {
               <button
                 type="button"
                 aria-label="다음 달"
-                onClick={() => setMonth((current) => shiftMemoMonth(current, 1))}
+                onClick={() => {
+                  setMonth((current) => shiftMemoMonth(current, 1));
+                  setDeleteError(null);
+                }}
                 className={NAV_BUTTON_CLASS}
               >
                 ›
@@ -162,7 +173,7 @@ const MonthlyMemo = () => {
                     <div className="flex shrink-0 items-start gap-1">
                       <button
                         type="button"
-                        disabled={deletingId === memo.id}
+                        disabled={deletingId !== null}
                         onClick={() => handleDelete(memo)}
                         className="cursor-pointer rounded-full px-2 py-0.5 text-xs font-medium text-red-500 hover:bg-red-50 disabled:cursor-default disabled:opacity-60 dark:text-red-400 dark:hover:bg-[#2a1a1a]"
                       >
