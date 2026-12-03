@@ -1,40 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LOA SCHEDULE (로아 스케쥴)
 
-## Getting Started
+로스트아크를 함께 하는 사람들이 각자의 일정을 한 캘린더에 모아 보고, 달마다 공유할 내용을 메모로 남기는 일정 공유 웹 서비스입니다.
 
-First, run the development server:
+## 주요 기능
+
+### 로그인
+- 아이디와 비밀번호로 로그인합니다. 로그인하지 않으면 로그인 화면으로 이동합니다.
+- 상단 헤더에서 로그아웃할 수 있습니다.
+
+### 캘린더
+- 홈 화면에서 주간 캘린더로 일정을 봅니다. 이전/다음 주, 오늘로 이동할 수 있습니다.
+- 시간축은 05시부터 시작합니다.
+- 일정마다 담당자 이름과 일정 이름이 색으로 구분되어 표시됩니다.
+- 고정 근무 일정(요일 반복, 며칠 단위 순환 근무)이 함께 표시되고, 특정 근무 일정이 겹치는 날은 배경색으로 강조됩니다.
+- 날짜나 일정을 누르면 그 날의 일정 화면으로 이동합니다.
+
+### 날짜별 일정
+- 하루 단위 캘린더와 그 날 등록된 일정 목록(시간 또는 종일)을 봅니다.
+- 일정 추가: 이름, 날짜, 시간, 반복(반복 없음 / 매주 같은 요일), 색상을 정해 일정을 등록합니다.
+- 일정 삭제: 관리자와 작성자에게만 삭제 버튼이 보이며, 삭제 전에 확인을 거칩니다.
+
+### 월별 메모
+- 홈 화면 위쪽에서 달마다 메모 목록(작성일, 제목, 작성자, 내용)을 봅니다. 캘린더와 별개로 이전/다음 달로 이동할 수 있습니다.
+- 메모 작성: 대상 달, 제목, 내용을 입력해 메모를 남깁니다.
+- 메모 수정: 관리자와 작성자에게만 수정 링크가 보입니다.
+- 메모 삭제: 관리자와 작성자에게만 삭제 버튼이 보이며, 삭제 전에 확인을 거칩니다.
+
+### 다크 모드
+- 헤더의 버튼으로 라이트/다크 모드를 전환하며, 선택한 모드는 브라우저에 저장됩니다.
+
+## 화면 구성
+
+| 경로 | 화면 |
+| --- | --- |
+| `/login` | 로그인 |
+| `/` | 월별 메모 + 주간 캘린더 |
+| `/[날짜]/schedule` | 날짜별 일정 (예: `/2026-12-04/schedule`) |
+| `/[날짜]/add` | 일정 추가 |
+| `/memo/add` | 메모 작성 |
+| `/memo/[id]/edit` | 메모 수정 |
+
+## 릴리즈 노트
+
+### 2026-12-04
+
+**새 기능**
+- 월별 메모 수정: 관리자와 작성자에게만 수정 링크가 표시됩니다.
+- 월별 메모 삭제: 관리자와 작성자에게만 삭제 버튼이 표시되며, 삭제 전에 확인을 거칩니다.
+
+**수정/변경**
+- 없음
+
+## 개발자용 실행 방법
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # 필요하면 API 주소 수정
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+배포용 빌드는 `npm run build` 후 `npm run start`로 실행합니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Environment Variables
+### 환경 변수
 
 - `NEXT_PUBLIC_API_BASE_URL`: 백엔드 API 주소. `.env.example`을 `.env.local`로 복사해 설정하세요. 설정하지 않으면 `http://localhost:3001`을 사용하며, 빌드 시점에 번들에 포함되므로 값을 바꾸면 다시 빌드해야 합니다.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
