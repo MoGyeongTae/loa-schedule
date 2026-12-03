@@ -13,6 +13,7 @@ import { expandCycleDays } from "@/util/Calendar/Events/expandCycleDays";
 import { findOverlapDays } from "@/util/Calendar/Events/findOverlapDays";
 import { useScheduleEvents } from "@/hooks/Calendar/useScheduleEvents";
 import { CALENDAR_MIN_TIME } from "@/util/Calendar/calendarTime";
+import { getAuthUser } from "@/util/Auth/session";
 import type { CalendarEvent } from "@/types/Calendar/CalendarEvent";
 
 dayjs.locale("ko");
@@ -65,6 +66,11 @@ const ScheduleCalendar = () => {
     end: dayjs().add(7, "day"),
   });
   const { events: scheduleEvents } = useScheduleEvents(range);
+  const [authUser] = useState(() =>
+    typeof window === "undefined" ? null : getAuthUser(),
+  );
+  // 내 일정만 보기 (기본값: 전체 보기)
+  const [onlyMine, setOnlyMine] = useState(false);
 
   const events = useMemo(
     () => [
@@ -122,6 +128,17 @@ const ScheduleCalendar = () => {
     [events],
   );
 
+  // 내 일정만 보기: 로그인 사용자 uid와 일치하는 일정만 표시 (uid 없는 고정 일정은 제외)
+  const visibleEvents = useMemo(
+    () =>
+      onlyMine
+        ? events.filter(
+            (event) => authUser != null && event.uid === authUser.id,
+          )
+        : events,
+    [events, onlyMine, authUser],
+  );
+
   const onHandleRangeChange = (
     nextRange: Date[] | { start: Date; end: Date },
   ) => {
@@ -130,10 +147,21 @@ const ScheduleCalendar = () => {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8">
+      <div className="mb-3 flex justify-end">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <input
+            type="checkbox"
+            checked={onlyMine}
+            onChange={(event) => setOnlyMine(event.target.checked)}
+            className="h-4 w-4 cursor-pointer accent-zinc-900 dark:accent-zinc-100"
+          />
+          내 일정만 보기
+        </label>
+      </div>
       <div className="loa-calendar min-w-0 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_10px_30px_rgba(24,24,27,0.06)] dark:border-[#2a2b33] dark:bg-[#17181d] dark:shadow-none">
         <Calendar
           localizer={localizer}
-          events={events}
+          events={visibleEvents}
           startAccessor="start"
           endAccessor="end"
           date={currentDate}
