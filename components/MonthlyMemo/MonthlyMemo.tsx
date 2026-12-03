@@ -18,6 +18,9 @@ import {
 const NAV_BUTTON_CLASS =
   "flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-base leading-none text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-[#23242b] dark:hover:text-white";
 
+const MEMO_ACTION_CLASS =
+  "rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-500 dark:hover:bg-[#23242b] dark:hover:text-zinc-200";
+
 const emptyMessage = (month: string): string => {
   const diff = dayjs(`${month}-01`).diff(
     dayjs(`${currentMemoMonth()}-01`),
@@ -170,7 +173,13 @@ const MonthlyMemo = () => {
                     </p>
                   </div>
                   {canManageSchedule(memo.uid, authUser) ? (
-                    <div className="flex shrink-0 items-start gap-1">
+                    <div className="-mr-2 flex shrink-0 items-start gap-1">
+                      <Link
+                        href={`/memo/${memo.id}/edit`}
+                        className={MEMO_ACTION_CLASS}
+                      >
+                        수정
+                      </Link>
                       <button
                         type="button"
                         disabled={deletingId !== null}
