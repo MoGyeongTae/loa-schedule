@@ -79,7 +79,7 @@ jobs:
           settings: |-
             {
               "model": {
-                "maxSessionTurns": 10
+                "maxSessionTurns": 15
               },
               "tools": {
                 "exclude": [
