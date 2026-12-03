@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import type { CalendarEventData } from "@/types/Calendar/CalendarEventData";
 import { canManageSchedule, getAuthUser } from "@/util/Auth/session";
@@ -34,13 +34,9 @@ function formatTimeRange(item: CalendarEventData): string {
 
 const DayScheduleList = ({ date, items, onDeleted }: DayScheduleListProps) => {
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [authUser, setAuthUser] = useState(() =>
+  const [authUser] = useState(() =>
     typeof window === "undefined" ? null : getAuthUser(),
   );
-
-  useEffect(() => {
-    setAuthUser(getAuthUser());
-  }, []);
 
   const dayItems = useMemo(() => {
     const parsed = dayjs(date);
