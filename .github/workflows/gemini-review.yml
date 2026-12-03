@@ -70,7 +70,7 @@ jobs:
           upload_artifacts: '${{ vars.UPLOAD_ARTIFACTS }}'
           workflow_name: 'gemini-review'
           # Explicitly set the PR number to handle `issue_comment` triggers (which GitHub treats as issues, not PRs)
-          github_pr_number: '${{ github.event.pull_request.number }}'
+          github_pr_number: '${{ github.event.pull_request.number || github.event.issue.number }}'
           # Built-in shell, file, search, web and subagent tools are excluded so the --yolo
           # run cannot explore the repo or reach the network; it must use the github MCP
           # tools. Names are the built-in tool names of Gemini CLI 0.72.0. tools.exclude is
@@ -199,7 +199,7 @@ jobs:
 
             ### 3단계: GitHub에 리뷰 제출
 
-            1. `pull_request_review_write`(method `create`, event 없이)로 pending 리뷰를 만듭니다. "pending review가 이미 있다"는 오류는 무시하고 다음으로 진행합니다.
+            1. `pull_request_review_write`(method `create`, event 없이)로 pending 리뷰를 만듭니다. "pending review가 이미 있다"는 오류가 나면 `pull_request_review_write`(method `delete_pending`)로 기존 미제출 리뷰를 삭제한 뒤 다시 `create`합니다.
             2. 지적마다 `add_comment_to_pending_review`로 인라인 코멘트를 추가합니다(최대 10개).
             3. `pull_request_review_write`(method `submit_pending`, event `COMMENT`)로 리뷰를 제출합니다. `APPROVE`나 `REQUEST_CHANGES`는 쓰지 마세요. 요약 본문은 아래 형식을 따릅니다.
 
