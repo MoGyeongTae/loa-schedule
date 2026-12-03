@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import AddMemoForm from "@/components/MonthlyMemo/AddMemoForm";
 
@@ -9,7 +10,9 @@ export default function AddMemoPage() {
       </Link>
       <h1 className="mt-4 text-2xl font-semibold text-zinc-900 dark:text-zinc-100">메모 추가</h1>
       <div className="mt-6 max-w-xl">
-        <AddMemoForm />
+        <Suspense fallback={null}>
+          <AddMemoForm />
+        </Suspense>
       </div>
     </div>
   );
