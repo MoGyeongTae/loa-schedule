@@ -86,6 +86,14 @@ jobs:
           permission-issues: 'write'
           permission-pull-requests: 'write'
 
+      - name: 'Checkout label script'
+        if: |-
+          ${{ github.event_name == 'pull_request' }}
+        uses: 'actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8' # ratchet:actions/checkout@v6
+        with:
+          sparse-checkout: '.github/scripts'
+          persist-credentials: false
+
       - name: 'Extract command'
         id: 'extract_command'
         uses: 'actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea' # ratchet:actions/github-script@v7
@@ -104,9 +112,14 @@ jobs:
               // the PR is created, so the opened payload may not include them yet.
               // If the payload has no skip label, wait briefly and re-read the
               // current labels from the API.
-              const skipLabels = ['chore', 'release'];
+              // The PR Label workflow (pr-label.yml) may also not have run yet,
+              // so when the PR has no type label, the label it will get is
+              // computed here with the same shared logic instead of waiting.
+              const { SKIP_REVIEW_LABELS, computeLabel, effectiveLabels, prFromPayload } =
+                require('./.github/scripts/pr-label.js');
               const hasSkipLabel = (names) =>
-                names.some((name) => skipLabels.includes(name.toLowerCase()));
+                names.some((name) => SKIP_REVIEW_LABELS.includes(name.toLowerCase()));
+              let pr = prFromPayload(context.payload.pull_request);
               let names = (context.payload.pull_request.labels || []).map((label) => label.name);
               core.info(`PR labels (payload): ${JSON.stringify(names)}`);
               if (!hasSkipLabel(names)) {
@@ -118,8 +131,19 @@ jobs:
                 });
                 names = labels.map((label) => label.name);
                 core.info(`PR labels (API): ${JSON.stringify(names)}`);
+                // The title (or base/head) may also have changed while waiting.
+                const { data: currentPr } = await github.rest.pulls.get({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: context.payload.pull_request.number,
+                });
+                pr = prFromPayload(currentPr);
               }
-              if (hasSkipLabel(names)) {
+              const computed = computeLabel(pr);
+              core.info(`Computed label: ${JSON.stringify(computed.label)} (${computed.reason})`);
+              const effective = effectiveLabels(names, pr);
+              core.info(`Effective type label(s): ${JSON.stringify(effective)}`);
+              if (hasSkipLabel(names) || hasSkipLabel(effective)) {
                 core.info('Skipping automatic review (chore/release label).');
                 core.setOutput('command', 'skip');
               } else {
