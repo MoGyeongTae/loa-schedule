@@ -119,7 +119,7 @@ jobs:
                 require('./.github/scripts/pr-label.js');
               const hasSkipLabel = (names) =>
                 names.some((name) => SKIP_REVIEW_LABELS.includes(name.toLowerCase()));
-              const pr = prFromPayload(context.payload.pull_request);
+              let pr = prFromPayload(context.payload.pull_request);
               let names = (context.payload.pull_request.labels || []).map((label) => label.name);
               core.info(`PR labels (payload): ${JSON.stringify(names)}`);
               if (!hasSkipLabel(names)) {
@@ -131,6 +131,13 @@ jobs:
                 });
                 names = labels.map((label) => label.name);
                 core.info(`PR labels (API): ${JSON.stringify(names)}`);
+                // The title (or base/head) may also have changed while waiting.
+                const { data: currentPr } = await github.rest.pulls.get({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: context.payload.pull_request.number,
+                });
+                pr = prFromPayload(currentPr);
               }
               const computed = computeLabel(pr);
               core.info(`Computed label: ${JSON.stringify(computed.label)} (${computed.reason})`);

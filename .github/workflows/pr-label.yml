@@ -11,12 +11,14 @@ on:
       - 'reopened'
       - 'edited'
 
-concurrency:
-  group: '${{ github.workflow }}-${{ github.event.pull_request.number }}'
-  cancel-in-progress: false
-
 jobs:
   label:
+    # Concurrency is set on the job, not the workflow, so it only applies
+    # after `if` passes: a skipped `edited` (body-only change) must not
+    # cancel a pending run that is waiting to label a title change.
+    concurrency:
+      group: '${{ github.workflow }}-${{ github.event.pull_request.number }}'
+      cancel-in-progress: false
     # Skip fork PRs, and `edited` events that did not change the title.
     if: |-
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -63,7 +65,15 @@ jobs:
               return;
             }
 
-            const { label, reason } = computeLabel(prFromPayload(pr));
+            // Re-read the PR itself too: the title may have been edited while
+            // waiting, and the later `edited` run would see the label already
+            // set and do nothing, leaving a label based on the old title.
+            const { data: currentPr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+            });
+            const { label, reason } = computeLabel(prFromPayload(currentPr));
             if (!label) {
               core.info(`No label for this PR (${reason}).`);
               return;
