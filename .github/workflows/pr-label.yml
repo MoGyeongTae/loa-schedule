@@ -1,0 +1,78 @@
+name: '🏷️ PR Label'
+
+# Adds a type label (feat/fix/chore/docs/ci/release) to PRs automatically.
+# The rules live in .github/scripts/pr-label.js, which gemini-dispatch.yml
+# also uses so its skip decision does not depend on this workflow's timing.
+
+on:
+  pull_request:
+    types:
+      - 'opened'
+      - 'reopened'
+      - 'edited'
+
+concurrency:
+  group: '${{ github.workflow }}-${{ github.event.pull_request.number }}'
+  cancel-in-progress: false
+
+jobs:
+  label:
+    # Skip fork PRs, and `edited` events that did not change the title.
+    if: |-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.title != null)
+    runs-on: 'ubuntu-latest'
+    permissions:
+      contents: 'read'
+      issues: 'write'
+      pull-requests: 'write'
+    steps:
+      - name: 'Checkout label script'
+        uses: 'actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8' # ratchet:actions/checkout@v6
+        with:
+          sparse-checkout: '.github/scripts'
+          persist-credentials: false
+
+      - name: 'Add label'
+        uses: 'actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea' # ratchet:actions/github-script@v7
+        with:
+          script: |
+            const { computeLabel, managedLabelsIn, prFromPayload } = require('./.github/scripts/pr-label.js');
+            const pr = context.payload.pull_request;
+
+            // `gh pr create --label` adds labels in a separate API call after
+            // the PR is created. On `opened` without a managed label in the
+            // payload, wait briefly so a label chosen by the author wins.
+            if (context.payload.action === 'opened' &&
+                managedLabelsIn((pr.labels || []).map((label) => label.name)).length === 0) {
+              await new Promise((resolve) => setTimeout(resolve, 10000));
+            }
+
+            // Re-read the current labels: the payload can be stale.
+            const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+            });
+            const names = labels.map((label) => label.name);
+            core.info(`PR labels: ${JSON.stringify(names)}`);
+
+            const existing = managedLabelsIn(names);
+            if (existing.length > 0) {
+              core.info(`Already labeled (${existing.join(', ')}); nothing to do.`);
+              return;
+            }
+
+            const { label, reason } = computeLabel(prFromPayload(pr));
+            if (!label) {
+              core.info(`No label for this PR (${reason}).`);
+              return;
+            }
+
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              labels: [label],
+            });
+            core.info(`Added label "${label}" (${reason}).`);
