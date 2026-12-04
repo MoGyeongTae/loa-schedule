@@ -10,10 +10,6 @@ on:
   pull_request:
     types:
       - 'opened'
-  issues:
-    types:
-      - 'opened'
-      - 'reopened'
   issue_comment:
     types:
       - 'created'
@@ -46,7 +42,11 @@ jobs:
     # For PRs: only if not from a fork, and not the dev -> main release PR
     #   (commits on dev were already reviewed in their feature -> dev PRs;
     #    use an @gemini-cli /review comment to review it manually if needed)
-    # For issues: only on open/reopen
+    #   PRs labeled chore/release are skipped in the 'Extract command' step
+    #   (labels are re-read from the API there, see the comment in that step)
+    # Issues are not handled: Gemini runs on PRs only. issue_comment is kept
+    #   for PR comments, but comments on plain issues (no issue.pull_request)
+    #   are ignored.
     # For comments: only if user types @gemini-cli and is OWNER/MEMBER/COLLABORATOR
     if: |-
       (
@@ -54,9 +54,7 @@ jobs:
         github.event.pull_request.head.repo.fork == false &&
         !(github.event.pull_request.head.ref == 'dev' && github.event.pull_request.base.ref == 'main')
       ) || (
-        github.event_name == 'issues' &&
-        contains(fromJSON('["opened", "reopened"]'), github.event.action)
-      ) || (
+        !(github.event_name == 'issue_comment' && !github.event.issue.pull_request) &&
         github.event.sender.type == 'User' &&
         startsWith(github.event.comment.body || github.event.review.body || github.event.issue.body, '@gemini-cli') &&
         contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association || github.event.review.author_association || github.event.issue.author_association)
@@ -84,6 +82,14 @@ jobs:
           permission-issues: 'write'
           permission-pull-requests: 'write'
 
+      - name: 'Checkout label script'
+        if: |-
+          ${{ github.event_name == 'pull_request' }}
+        uses: 'actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8' # ratchet:actions/checkout@v6
+        with:
+          sparse-checkout: '.github/scripts'
+          persist-credentials: false
+
       - name: 'Extract command'
         id: 'extract_command'
         uses: 'actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea' # ratchet:actions/github-script@v7
@@ -97,15 +103,52 @@ jobs:
             core.setOutput('request', request);
 
             if (eventType === 'pull_request.opened') {
-              core.setOutput('command', 'review');
-            } else if (['issues.opened', 'issues.reopened'].includes(eventType)) {
-              core.setOutput('command', 'triage');
+              // Skip the automatic review for PRs labeled chore/release.
+              // `gh pr create --label` adds labels in a separate API call after
+              // the PR is created, so the opened payload may not include them yet.
+              // If the payload has no skip label, wait briefly and re-read the
+              // current labels from the API.
+              // The PR Label workflow (pr-label.yml) may also not have run yet,
+              // so when the PR has no type label, the label it will get is
+              // computed here with the same shared logic instead of waiting.
+              const { SKIP_REVIEW_LABELS, computeLabel, effectiveLabels, prFromPayload } =
+                require('./.github/scripts/pr-label.js');
+              const hasSkipLabel = (names) =>
+                names.some((name) => SKIP_REVIEW_LABELS.includes(name.toLowerCase()));
+              let pr = prFromPayload(context.payload.pull_request);
+              let names = (context.payload.pull_request.labels || []).map((label) => label.name);
+              core.info(`PR labels (payload): ${JSON.stringify(names)}`);
+              if (!hasSkipLabel(names)) {
+                await new Promise((resolve) => setTimeout(resolve, 10000));
+                const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.payload.pull_request.number,
+                });
+                names = labels.map((label) => label.name);
+                core.info(`PR labels (API): ${JSON.stringify(names)}`);
+                // The title (or base/head) may also have changed while waiting.
+                const { data: currentPr } = await github.rest.pulls.get({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: context.payload.pull_request.number,
+                });
+                pr = prFromPayload(currentPr);
+              }
+              const computed = computeLabel(pr);
+              core.info(`Computed label: ${JSON.stringify(computed.label)} (${computed.reason})`);
+              const effective = effectiveLabels(names, pr);
+              core.info(`Effective type label(s): ${JSON.stringify(effective)}`);
+              if (hasSkipLabel(names) || hasSkipLabel(effective)) {
+                core.info('Skipping automatic review (chore/release label).');
+                core.setOutput('command', 'skip');
+              } else {
+                core.setOutput('command', 'review');
+              }
             } else if (request.startsWith("@gemini-cli /review")) {
               core.setOutput('command', 'review');
               const additionalContext = request.replace(/^@gemini-cli \/review/, '').trim();
               core.setOutput('additional_context', additionalContext);
-            } else if (request.startsWith("@gemini-cli /triage")) {
-              core.setOutput('command', 'triage');
             } else if (request.startsWith("@gemini-cli")) {
               const additionalContext = request.replace(/^@gemini-cli/, '').trim();
               core.setOutput('command', 'invoke');
@@ -115,6 +158,8 @@ jobs:
             }
 
       - name: 'Acknowledge request'
+        if: |-
+          ${{ steps.extract_command.outputs.command != 'skip' }}
         env:
           GITHUB_TOKEN: '${{ steps.mint_identity_token.outputs.token || secrets.GITHUB_TOKEN || github.token }}'
           ISSUE_NUMBER: '${{ github.event.pull_request.number || github.event.issue.number }}'
@@ -131,20 +176,6 @@ jobs:
     if: |-
       ${{ needs.dispatch.outputs.command == 'review' }}
     uses: './.github/workflows/gemini-review.yml'
-    permissions:
-      contents: 'read'
-      id-token: 'write'
-      issues: 'write'
-      pull-requests: 'write'
-    with:
-      additional_context: '${{ needs.dispatch.outputs.additional_context }}'
-    secrets: 'inherit'
-
-  triage:
-    needs: 'dispatch'
-    if: |-
-      ${{ needs.dispatch.outputs.command == 'triage' }}
-    uses: './.github/workflows/gemini-triage.yml'
     permissions:
       contents: 'read'
       id-token: 'write'
@@ -172,7 +203,6 @@ jobs:
     needs:
       - 'dispatch'
       - 'review'
-      - 'triage'
       - 'invoke'
     if: |-
       ${{ always() && !cancelled() && (failure() || needs.dispatch.outputs.command == 'fallthrough') }}
