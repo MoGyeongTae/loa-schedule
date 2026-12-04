@@ -66,9 +66,6 @@ const ScheduleCalendar = () => {
     end: dayjs().add(7, "day"),
   });
   const { events: scheduleEvents } = useScheduleEvents(range);
-  const [authUser] = useState(() =>
-    typeof window === "undefined" ? null : getAuthUser(),
-  );
   // 내 일정만 보기 (기본값: 전체 보기)
   const [onlyMine, setOnlyMine] = useState(false);
 
@@ -129,15 +126,14 @@ const ScheduleCalendar = () => {
   );
 
   // 내 일정만 보기: 로그인 사용자 uid와 일치하는 일정만 표시 (uid 없는 고정 일정은 제외)
-  const visibleEvents = useMemo(
-    () =>
-      onlyMine
-        ? events.filter(
-            (event) => authUser != null && event.uid === authUser.id,
-          )
-        : events,
-    [events, onlyMine, authUser],
-  );
+  // 필터를 켤 때마다 현재 로그인 사용자를 다시 조회한다 (onlyMine 기본값 false라 첫 렌더에서는 조회하지 않음)
+  const visibleEvents = useMemo(() => {
+    if (!onlyMine) return events;
+    const currentUser = getAuthUser();
+    return currentUser != null
+      ? events.filter((event) => event.uid === currentUser.id)
+      : [];
+  }, [events, onlyMine]);
 
   const onHandleRangeChange = (
     nextRange: Date[] | { start: Date; end: Date },
