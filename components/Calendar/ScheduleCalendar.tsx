@@ -13,6 +13,7 @@ import { expandCycleDays } from "@/util/Calendar/Events/expandCycleDays";
 import { findOverlapDays } from "@/util/Calendar/Events/findOverlapDays";
 import { useScheduleEvents } from "@/hooks/Calendar/useScheduleEvents";
 import { CALENDAR_MIN_TIME } from "@/util/Calendar/calendarTime";
+import { getEventProps } from "@/util/Calendar/Events/eventPalette";
 import { getAuthUser } from "@/util/Auth/session";
 import type { CalendarEvent } from "@/types/Calendar/CalendarEvent";
 
@@ -144,17 +145,17 @@ const ScheduleCalendar = () => {
   return (
     <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8">
       <div className="mb-3 flex justify-end">
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-fg-muted">
           <input
             type="checkbox"
             checked={onlyMine}
             onChange={(event) => setOnlyMine(event.target.checked)}
-            className="h-4 w-4 cursor-pointer accent-zinc-900 dark:accent-zinc-100"
+            className="h-4 w-4 cursor-pointer accent-brand"
           />
           내 일정만 보기
         </label>
       </div>
-      <div className="loa-calendar min-w-0 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_10px_30px_rgba(24,24,27,0.06)] dark:border-[#2a2b33] dark:bg-[#17181d] dark:shadow-none">
+      <div className="loa-calendar min-w-0 rounded-2xl border border-line bg-surface p-5 shadow-card">
         <Calendar
           localizer={localizer}
           events={visibleEvents}
@@ -185,13 +186,7 @@ const ScheduleCalendar = () => {
             eventTimeRangeFormat: () => "",
           }}
           style={{ height: 720 }}
-          eventPropGetter={(event: CalendarEvent) => ({
-            style: {
-              backgroundColor: event.bgColor,
-              color: event.textColor,
-              border: "none",
-            },
-          })}
+          eventPropGetter={(event: CalendarEvent) => getEventProps(event.bgColor)}
           dayPropGetter={(date) => {
             if (!overlapDays.has(dayjs(date).format("YYYY-MM-DD"))) return {};
 

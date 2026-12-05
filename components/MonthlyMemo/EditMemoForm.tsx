@@ -19,7 +19,7 @@ type LoadState =
   | { status: "error"; message: string };
 
 const MESSAGE_CLASS =
-  "rounded-xl border border-dashed border-zinc-200 px-4 py-10 text-center text-sm text-zinc-500 dark:border-[#2a2b33] dark:text-zinc-400";
+  "rounded-xl border border-dashed border-line px-4 py-10 text-center text-sm text-fg-muted";
 
 const parseMemoId = (value: string): number | null => {
   if (!/^\d+$/.test(value)) return null;
@@ -89,11 +89,11 @@ const EditMemoForm = ({ memoId }: { memoId: string }) => {
 
   if (state.status === "error") {
     return (
-      <div className="rounded-xl border border-dashed border-red-200 px-4 py-10 text-center text-sm dark:border-red-900/60">
-        <p className="text-red-500 dark:text-red-400">{state.message}</p>
+      <div className="rounded-xl border border-dashed border-danger-line px-4 py-10 text-center text-sm">
+        <p className="text-danger">{state.message}</p>
         <Link
           href="/"
-          className="mt-3 inline-block text-xs text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+          className="mt-3 inline-block text-xs text-fg-muted hover:text-fg"
         >
           캘린더로 돌아가기
         </Link>

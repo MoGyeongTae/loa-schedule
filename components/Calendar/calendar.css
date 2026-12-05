@@ -1,48 +1,34 @@
+/* 캘린더 전용 별칭: 값은 모두 app/globals.css 의 서비스 테마 토큰에서 온다 */
 .loa-calendar {
-  --cal-text: #18181b;
-  --cal-muted: #71717a;
-  --cal-subtle: #a1a1aa;
-  --cal-surface: #ffffff;
-  --cal-surface-muted: #fafafa;
-  --cal-today: #f8fafc;
-  --cal-border: #e4e4e7;
-  --cal-line: #ececef;
-  --cal-chip: #f4f4f5;
-  --cal-hover: #e4e4e7;
-  --cal-hover-text: #3f3f46;
-  --cal-active: #d4d4d8;
-  --cal-active-text: #27272a;
-  --cal-button-text: #52525b;
-  --cal-event-accent: rgba(0, 0, 0, 0.16);
-  --cal-event-focus: rgba(24, 24, 27, 0.35);
-  --cal-slot-selection: rgba(24, 24, 27, 0.08);
-  --cal-overlap: #fdf2f8;
+  --cal-text: var(--fg);
+  --cal-muted: var(--fg-muted);
+  --cal-subtle: var(--fg-subtle);
+  --cal-surface: var(--surface);
+  --cal-surface-muted: var(--surface-muted);
+  --cal-today: var(--brand-soft);
+  --cal-border: var(--line);
+  --cal-line: var(--line);
+  --cal-chip: var(--surface-muted);
+  --cal-hover: var(--surface-hover);
+  --cal-hover-text: var(--fg);
+  --cal-active: var(--surface);
+  --cal-active-text: var(--fg);
+  --cal-button-text: var(--fg-muted);
+  --cal-event-focus: color-mix(in srgb, var(--brand) 55%, transparent);
+  --cal-slot-selection: color-mix(in srgb, var(--brand) 10%, transparent);
+  --cal-overlap: var(--overlap);
+  --cal-now: var(--danger);
 }
 
 .dark .loa-calendar {
-  --cal-text: #ececef;
-  --cal-muted: #b4b4be;
-  --cal-subtle: #8b8b96;
-  --cal-surface: #17181d;
-  --cal-surface-muted: #1d1e24;
-  --cal-today: #1e2633;
-  --cal-border: #2a2b33;
-  --cal-line: #2a2b33;
-  --cal-chip: #23242b;
-  --cal-hover: #2f3038;
-  --cal-hover-text: #f4f4f5;
-  --cal-active: #3a3b44;
-  --cal-active-text: #ffffff;
-  --cal-button-text: #c4c4cc;
-  --cal-event-accent: rgba(255, 255, 255, 0.18);
-  --cal-event-focus: rgba(147, 197, 253, 0.45);
-  --cal-slot-selection: rgba(147, 197, 253, 0.12);
-  --cal-overlap: #2b1c26;
   color-scheme: dark;
 }
 
+/* 타이포: 라이브러리 기본 em 크기를 서비스 스케일(13/14/16)로 통일, 숫자는 고정폭 */
 .loa-calendar .rbc-calendar {
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
   color: var(--cal-text);
 }
 
@@ -52,10 +38,11 @@
 }
 
 .loa-calendar .rbc-toolbar-label {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: var(--cal-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .loa-calendar .rbc-btn-group {
@@ -71,7 +58,7 @@
   color: var(--cal-button-text);
   box-shadow: none;
   padding: 0.4rem 0.9rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -101,6 +88,7 @@
   background: var(--cal-surface);
 }
 
+/* 격자선: 수직·수평 모두 같은 얇은 토큰 보더 (다크는 rgba(255,255,255,0.08)) */
 .loa-calendar .rbc-time-view,
 .loa-calendar .rbc-month-view,
 .loa-calendar .rbc-time-header,
@@ -108,7 +96,9 @@
 .loa-calendar .rbc-time-header-gutter,
 .loa-calendar .rbc-time-header-cell,
 .loa-calendar .rbc-header,
+.loa-calendar .rbc-header + .rbc-header,
 .loa-calendar .rbc-time-content,
+.loa-calendar .rbc-time-content > * + * > *,
 .loa-calendar .rbc-timeslot-group,
 .loa-calendar .rbc-time-slot,
 .loa-calendar .rbc-day-slot,
@@ -118,24 +108,32 @@
 .loa-calendar .rbc-time-column,
 .loa-calendar .rbc-allday-cell,
 .loa-calendar .rbc-row-bg,
-.loa-calendar .rbc-day-bg {
-  border-color: var(--cal-line);
+.loa-calendar .rbc-day-bg,
+.loa-calendar .rbc-day-bg + .rbc-day-bg,
+.loa-calendar .rbc-month-row + .rbc-month-row,
+.loa-calendar .rbc-time-header-content > .rbc-row.rbc-row-resource {
+  border-color: var(--cal-line) !important;
 }
 
 .loa-calendar .rbc-header {
   padding: 10px 4px;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 650;
   color: var(--cal-muted);
   background: var(--cal-surface-muted);
 }
 
-.loa-calendar .rbc-header + .rbc-header {
-  border-left-color: var(--cal-line);
+.loa-calendar .rbc-header a,
+.loa-calendar .rbc-header button {
+  color: inherit;
 }
 
 .loa-calendar .rbc-today {
   background-color: var(--cal-today);
+}
+
+.loa-calendar .rbc-header.rbc-today {
+  color: var(--brand);
 }
 
 .loa-calendar .rbc-off-range-bg {
@@ -144,22 +142,32 @@
 
 .loa-calendar .rbc-time-gutter .rbc-label,
 .loa-calendar .rbc-label {
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--cal-subtle);
   padding-right: 8px;
 }
 
+.loa-calendar .rbc-show-more {
+  font-size: 0.8125rem;
+  color: var(--brand);
+  background: transparent;
+}
+
 .loa-calendar .rbc-current-time-indicator {
-  background-color: #ef4444;
+  background-color: var(--cal-now);
   height: 2px;
 }
 
+/* 이벤트: 팔레트 변수(--event-*)는 globals.css 의 .loa-event / .event-tone-* 에 정의 */
 .loa-calendar .rbc-day-slot .rbc-event,
 .loa-calendar .rbc-event {
-  border: 0;
+  border: 1px solid var(--event-border);
   border-radius: 8px;
-  box-shadow: inset 3px 0 0 var(--cal-event-accent);
+  /* 다크 모드의 반투명 틴트가 겹친 이벤트를 비추지 않도록 불투명 surface 위에 깐다 */
+  background: linear-gradient(var(--event-bg), var(--event-bg)), var(--cal-surface);
+  color: var(--event-text);
+  box-shadow: inset 3px 0 0 var(--event-accent);
   padding: 0;
 }
 
@@ -184,6 +192,7 @@
 
 .loa-calendar .rbc-event-content {
   overflow: hidden;
+  font-size: 0.8125rem;
 }
 
 .loa-calendar .rbc-slot-selection {
@@ -211,25 +220,4 @@
 
 .loa-calendar .rbc-day-bg {
   background: var(--cal-surface);
-}
-
-.dark .loa-calendar .rbc-time-view,
-.dark .loa-calendar .rbc-month-view,
-.dark .loa-calendar .rbc-time-header,
-.dark .loa-calendar .rbc-time-header-content,
-.dark .loa-calendar .rbc-time-header-gutter,
-.dark .loa-calendar .rbc-time-header-cell,
-.dark .loa-calendar .rbc-header,
-.dark .loa-calendar .rbc-time-content,
-.dark .loa-calendar .rbc-timeslot-group,
-.dark .loa-calendar .rbc-time-slot,
-.dark .loa-calendar .rbc-day-slot,
-.dark .loa-calendar .rbc-day-slot .rbc-time-slot,
-.dark .loa-calendar .rbc-time-gutter,
-.dark .loa-calendar .rbc-time-gutter .rbc-timeslot-group,
-.dark .loa-calendar .rbc-time-column,
-.dark .loa-calendar .rbc-allday-cell,
-.dark .loa-calendar .rbc-row-bg,
-.dark .loa-calendar .rbc-day-bg {
-  border-color: var(--cal-line) !important;
 }

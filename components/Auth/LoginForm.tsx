@@ -6,7 +6,7 @@ import { apiFetch } from "@/util/Auth/api";
 import { setAccessToken } from "@/util/Auth/token";
 
 const inputClassName =
-  "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-400 dark:border-[#2a2b33] dark:bg-[#121318] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-500";
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong";
 
 const LoginForm = () => {
   const router = useRouter();
@@ -55,11 +55,11 @@ const LoginForm = () => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-[0_10px_30px_rgba(24,24,27,0.06)] dark:border-[#2a2b33] dark:bg-[#17181d] dark:shadow-none"
+      className="rounded-2xl border border-line bg-surface p-6 shadow-card"
     >
       <div className="grid gap-5">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          <span className="mb-1.5 block text-sm font-medium text-fg-muted">
             아이디
           </span>
           <input
@@ -73,7 +73,7 @@ const LoginForm = () => {
         </label>
 
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          <span className="mb-1.5 block text-sm font-medium text-fg-muted">
             비밀번호
           </span>
           <input
@@ -89,13 +89,13 @@ const LoginForm = () => {
       </div>
 
       {error ? (
-        <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p className="mt-4 text-sm text-danger">{error}</p>
       ) : null}
 
       <button
         type="submit"
         disabled={submitting}
-        className="mt-6 w-full cursor-pointer rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+        className="mt-6 w-full cursor-pointer rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-brand-fg hover:bg-brand-hover disabled:opacity-60"
       >
         {submitting ? "로그인 중" : "로그인"}
       </button>

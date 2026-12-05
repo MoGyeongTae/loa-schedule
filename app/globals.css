@@ -2,28 +2,94 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * 서비스 테마 토큰
+ * - 라이트: 쿨 스톤 / 클린 갤러리 톤
+ * - 다크: 딥 잉크 / 미드나잇 차콜 톤
+ * 컴포넌트는 하드코딩 색 대신 아래 토큰(bg-canvas, text-fg, border-line 등)만 쓴다.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --canvas: #f3f4f6; /* 페이지 배경 */
+  --surface: #ffffff; /* 카드·패널 */
+  --surface-muted: #eceef1; /* 보조 표면 (칩, 헤더 줄, 비활성 버튼) */
+  --surface-hover: #e2e5e9; /* 보조 표면 hover */
+  --fg: #1a1d21; /* 기본 텍스트 */
+  --fg-muted: #555c64; /* 보조 텍스트 (surface·canvas 위 AA 이상) */
+  --fg-subtle: #626972; /* 플레이스홀더·메타 (surface 위 AA 이상) */
+  --line: #e1e4e8; /* 얇은 보더 · 캘린더 격자 */
+  --line-strong: #c6ccd3; /* 입력 포커스 보더 */
+  --brand: #2a5c84; /* 단일 브랜드 포인트 (스틸 블루) */
+  --brand-hover: #224c6e;
+  --brand-fg: #ffffff;
+  --brand-soft: #eef3f8; /* 오늘 칸 등 브랜드 틴트 */
+  --danger: #b9382f;
+  --danger-soft: #fbeceb;
+  --danger-line: #f1c9c5;
+  --overlap: #fbf0f2; /* 겹치는 날 강조 */
+  --shadow-card: 0 10px 30px rgba(26, 29, 33, 0.06);
 }
 
 .dark {
-  --background: #101114;
-  --foreground: #ececef;
+  --canvas: #0d1015;
+  --surface: #141920;
+  --surface-muted: #1a2028;
+  --surface-hover: #232a34;
+  --fg: #e5e8ec;
+  --fg-muted: #a2aab4;
+  --fg-subtle: #8a929d;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --brand: #8cb9dc;
+  --brand-hover: #a7cae5;
+  --brand-fg: #0d1015;
+  --brand-soft: #18212b;
+  --danger: #f08b82;
+  --danger-soft: rgba(240, 139, 130, 0.12);
+  --danger-line: rgba(240, 139, 130, 0.3);
+  --overlap: #1f1a22;
+  --shadow-card: none;
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-hover: var(--surface-hover);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --shadow-card: var(--shadow-card);
+
+  --font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
+    sans-serif;
+
+  /* 본문 타입 스케일: 13 / 14 / 16 (+ 제목 18·24) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--fg);
+  font-family: var(--font-sans);
 }
 
 .dark input,
@@ -32,9 +98,9 @@ body {
   color-scheme: dark;
 }
 
-.dark input::placeholder,
-.dark textarea::placeholder {
-  color: #8b8b96;
+input::placeholder,
+textarea::placeholder {
+  color: var(--fg-subtle);
 }
 
 .dark input[type="date"]::-webkit-calendar-picker-indicator,
@@ -43,6 +109,94 @@ body {
 }
 
 .dark select option {
-  background-color: #17181d;
-  color: #ececef;
+  background-color: var(--surface);
+  color: var(--fg);
+}
+
+/*
+ * 멤버 이벤트 팔레트 (util/Calendar/Events/eventPalette.ts 의 톤과 1:1)
+ * 라이트: 파스텔 틴트 배경 + 좌측 진한 accent bar + 진한 텍스트 (텍스트 대비 8:1 이상)
+ * 다크: 반투명 컬러 틴트 + 밝은 텍스트 + 은은한 컬러 보더 / 좌측 바
+ */
+.loa-event {
+  --event-accent: var(--brand);
+  --event-bg: color-mix(in srgb, var(--event-accent) 16%, var(--surface));
+  --event-text: var(--fg);
+  --event-border: color-mix(in srgb, var(--event-accent) 28%, transparent);
+}
+
+.event-tone-blue {
+  --event-accent: #3b7bd0;
+  --event-bg: #e3eefb;
+  --event-text: #163d6e;
+  --event-border: #c9dcf5;
+}
+
+.event-tone-yellow {
+  --event-accent: #b98509;
+  --event-bg: #fbf0cf;
+  --event-text: #5f4206;
+  --event-border: #f0dc9f;
+}
+
+.event-tone-navy {
+  --event-accent: #3c3f9a;
+  --event-bg: #e6e6f5;
+  --event-text: #24265f;
+  --event-border: #cfd0ec;
+}
+
+.event-tone-green {
+  --event-accent: #1b8a5f;
+  --event-bg: #ddf3e8;
+  --event-text: #0f4d35;
+  --event-border: #bde5d1;
+}
+
+.event-tone-red {
+  --event-accent: #cf4a40;
+  --event-bg: #fbe4e2;
+  --event-text: #74201a;
+  --event-border: #f3c8c4;
+}
+
+.dark .loa-event {
+  --event-bg: color-mix(in srgb, var(--event-accent) 18%, transparent);
+  --event-text: var(--fg);
+  --event-border: color-mix(in srgb, var(--event-accent) 30%, transparent);
+}
+
+.dark .event-tone-blue {
+  --event-accent: #6ea8f0;
+  --event-bg: rgba(91, 156, 240, 0.18);
+  --event-text: #c3dafa;
+  --event-border: rgba(110, 168, 240, 0.3);
+}
+
+.dark .event-tone-yellow {
+  --event-accent: #e6b84a;
+  --event-bg: rgba(227, 179, 65, 0.16);
+  --event-text: #f4dc9a;
+  --event-border: rgba(230, 184, 74, 0.28);
+}
+
+.dark .event-tone-navy {
+  --event-accent: #9a9cf2;
+  --event-bg: rgba(141, 143, 240, 0.2);
+  --event-text: #d3d4fb;
+  --event-border: rgba(154, 156, 242, 0.3);
+}
+
+.dark .event-tone-green {
+  --event-accent: #4cc795;
+  --event-bg: rgba(63, 191, 138, 0.16);
+  --event-text: #ade9cd;
+  --event-border: rgba(76, 199, 149, 0.28);
+}
+
+.dark .event-tone-red {
+  --event-accent: #ef7f76;
+  --event-bg: rgba(236, 111, 101, 0.17);
+  --event-text: #f8c1bc;
+  --event-border: rgba(239, 127, 118, 0.3);
 }
