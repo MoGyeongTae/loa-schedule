@@ -47,7 +47,7 @@
   --danger-soft: rgba(240, 139, 130, 0.12);
   --danger-line: rgba(240, 139, 130, 0.3);
   --overlap: #1f1a22;
-  --shadow-card: none;
+  --shadow-card: 0 0 #0000;
   color-scheme: dark;
 }
 

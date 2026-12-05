@@ -75,10 +75,14 @@ const DayScheduleList = ({ date, items, onDeleted }: DayScheduleListProps) => {
     <ul className="mt-6 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
       {dayItems.map((item) => {
         const canDelete = canManageSchedule(item.uid, authUser);
+        // 값이 없으면 캘린더와 같은 기본 색, 빈 문자열·무효 값은 getEventSwatchProps 가 브랜드 색으로 처리
+        const bgColor = item.event_options?.bgColor;
         const swatch = getEventSwatchProps(
-          typeof item.event_options?.bgColor === "string"
-            ? item.event_options.bgColor
-            : "#84b6f4",
+          bgColor == null
+            ? "#84b6f4"
+            : typeof bgColor === "string"
+              ? bgColor
+              : null,
         );
 
         return (
