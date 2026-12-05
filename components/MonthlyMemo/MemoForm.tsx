@@ -9,7 +9,7 @@ const TITLE_MAX_LENGTH = 50;
 const BODY_MAX_LENGTH = 2000;
 
 const INPUT_CLASS =
-  "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-400 dark:border-[#2a2b33] dark:bg-[#121318] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-500";
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong";
 
 type MemoFormProps = {
   // 처음 채워 둘 값 (작성: 대상 월만, 수정: 기존 메모)
@@ -75,11 +75,11 @@ const MemoForm = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-[#2a2b33] dark:bg-[#17181d]"
+      className="rounded-xl border border-line bg-surface p-6 shadow-sm"
     >
       <div className="grid gap-5">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          <span className="mb-1.5 block text-sm font-medium text-fg-muted">
             대상 월
           </span>
           <input
@@ -94,7 +94,7 @@ const MemoForm = ({
         </label>
 
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          <span className="mb-1.5 block text-sm font-medium text-fg-muted">
             제목
           </span>
           <input
@@ -108,7 +108,7 @@ const MemoForm = ({
         </label>
 
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          <span className="mb-1.5 block text-sm font-medium text-fg-muted">
             내용
           </span>
           <textarea
@@ -118,9 +118,9 @@ const MemoForm = ({
             onChange={(event) => setBody(event.target.value)}
             rows={5}
             placeholder="이번 달 특이사항을 적어 주세요"
-            className="w-full resize-none rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-400 dark:border-[#2a2b33] dark:bg-[#121318] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-500"
+            className="w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong"
           />
-          <span className="mt-1 block text-right text-xs tabular-nums text-zinc-400">
+          <span className="mt-1 block text-right text-xs tabular-nums text-fg-subtle">
             {body.length}/{BODY_MAX_LENGTH}
           </span>
         </label>
@@ -129,7 +129,7 @@ const MemoForm = ({
       {error && (
         <p
           role="alert"
-          className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400"
+          className="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger"
         >
           {error}
         </p>
@@ -141,14 +141,14 @@ const MemoForm = ({
           onClick={() =>
             router.push(`/?memoMonth=${parseMemoMonth(initialValues.month)}`)
           }
-          className="cursor-pointer rounded-lg px-4 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-[#23242b]"
+          className="cursor-pointer rounded-lg px-4 py-2 text-sm text-fg-muted hover:bg-surface-muted"
         >
           취소
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="cursor-pointer rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+          className="cursor-pointer rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? "저장 중..." : submitLabel}
         </button>

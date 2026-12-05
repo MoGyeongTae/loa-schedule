@@ -12,6 +12,7 @@ import { expandWeeklyDays } from "@/util/Calendar/Events/expandWeeklyDays";
 import { expandCycleDays } from "@/util/Calendar/Events/expandCycleDays";
 import { useScheduleEvents } from "@/hooks/Calendar/useScheduleEvents";
 import { CALENDAR_MIN_TIME } from "@/util/Calendar/calendarTime";
+import { getEventProps } from "@/util/Calendar/Events/eventPalette";
 import type { CalendarEvent } from "@/types/Calendar/CalendarEvent";
 
 dayjs.locale("ko");
@@ -94,7 +95,7 @@ const DayCalendar = ({ date }: DayCalendarProps) => {
   );
 
   return (
-    <div className="loa-calendar min-w-0 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_10px_30px_rgba(24,24,27,0.06)] dark:border-[#2a2b33] dark:bg-[#17181d] dark:shadow-none">
+    <div className="loa-calendar min-w-0 rounded-2xl border border-line bg-surface p-5 shadow-card">
       <Calendar
         localizer={localizer}
         events={events}
@@ -114,13 +115,7 @@ const DayCalendar = ({ date }: DayCalendarProps) => {
           eventTimeRangeFormat: () => "",
         }}
         style={{ height: 720 }}
-        eventPropGetter={(event: CalendarEvent) => ({
-          style: {
-            backgroundColor: event.bgColor,
-            color: event.textColor,
-            border: "none",
-          },
-        })}
+        eventPropGetter={(event: CalendarEvent) => getEventProps(event.bgColor)}
       />
       <DayScheduleList date={date} items={items} onDeleted={reload} />
     </div>

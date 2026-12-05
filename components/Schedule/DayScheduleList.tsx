@@ -5,6 +5,7 @@ import dayjs from "dayjs";
 import type { CalendarEventData } from "@/types/Calendar/CalendarEventData";
 import { canManageSchedule, getAuthUser } from "@/util/Auth/session";
 import { deleteScheduleEvent } from "@/util/Calendar/Events/fetchScheduleEvents";
+import { getEventSwatchProps } from "@/util/Calendar/Events/eventPalette";
 
 type DayScheduleListProps = {
   date: string;
@@ -64,16 +65,25 @@ const DayScheduleList = ({ date, items, onDeleted }: DayScheduleListProps) => {
 
   if (dayItems.length === 0) {
     return (
-      <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="mt-6 text-sm text-fg-muted">
         이 날 등록된 일정이 없습니다.
       </p>
     );
   }
 
   return (
-    <ul className="mt-6 divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:divide-[#2a2b33] dark:border-[#2a2b33] dark:bg-[#17181d]">
+    <ul className="mt-6 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
       {dayItems.map((item) => {
         const canDelete = canManageSchedule(item.uid, authUser);
+        // 값이 없으면 캘린더와 같은 기본 색, 빈 문자열·무효 값은 getEventSwatchProps 가 브랜드 색으로 처리
+        const bgColor = item.event_options?.bgColor;
+        const swatch = getEventSwatchProps(
+          bgColor == null
+            ? "#84b6f4"
+            : typeof bgColor === "string"
+              ? bgColor
+              : null,
+        );
 
         return (
           <li
@@ -81,19 +91,14 @@ const DayScheduleList = ({ date, items, onDeleted }: DayScheduleListProps) => {
             className="flex items-center gap-3 px-4 py-3"
           >
             <span
-              className="h-3 w-3 shrink-0 rounded-full"
-              style={{
-                backgroundColor:
-                  typeof item.event_options?.bgColor === "string"
-                    ? item.event_options.bgColor
-                    : "#84b6f4",
-              }}
+              className={`h-3 w-3 shrink-0 rounded-full ${swatch.className}`}
+              style={swatch.style}
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+              <p className="truncate text-sm font-medium text-fg">
                 {item.user_name} · {item.name}
               </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs tabular-nums text-fg-muted">
                 {formatTimeRange(item)}
               </p>
             </div>
@@ -102,7 +107,7 @@ const DayScheduleList = ({ date, items, onDeleted }: DayScheduleListProps) => {
                 type="button"
                 disabled={deletingId === item.id}
                 onClick={() => handleDelete(item)}
-                className="cursor-pointer rounded-lg px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-[#2a1a1a]"
+                className="cursor-pointer rounded-lg px-3 py-1.5 text-sm text-danger hover:bg-danger-soft disabled:opacity-60"
               >
                 {deletingId === item.id ? "삭제 중" : "삭제"}
               </button>

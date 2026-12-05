@@ -30,7 +30,7 @@ const AuthNav = () => {
     return (
       <Link
         href="/login"
-        className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+        className="text-sm text-fg-muted hover:text-fg"
       >
         로그인
       </Link>
@@ -41,7 +41,7 @@ const AuthNav = () => {
     <button
       type="button"
       onClick={handleLogout}
-      className="cursor-pointer text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+      className="cursor-pointer text-sm text-fg-muted hover:text-fg"
     >
       로그아웃
     </button>

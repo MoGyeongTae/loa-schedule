@@ -16,10 +16,10 @@ import {
 } from "@/util/MonthlyMemo/memoMonth";
 
 const NAV_BUTTON_CLASS =
-  "flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-base leading-none text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-[#23242b] dark:hover:text-white";
+  "flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-base leading-none text-fg-muted hover:bg-surface-muted hover:text-fg";
 
 const MEMO_ACTION_CLASS =
-  "rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-500 dark:hover:bg-[#23242b] dark:hover:text-zinc-200";
+  "rounded-md px-2 py-1 text-xs text-fg-subtle hover:bg-surface-muted hover:text-fg";
 
 const emptyMessage = (month: string): string => {
   const diff = dayjs(`${month}-01`).diff(
@@ -80,7 +80,7 @@ const MonthlyMemo = () => {
 
   return (
     <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-8">
-      <div className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_10px_30px_rgba(24,24,27,0.06)] dark:border-[#2a2b33] dark:bg-[#17181d] dark:shadow-none">
+      <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <div className="-ml-1.5 flex items-center gap-0.5">
@@ -95,7 +95,7 @@ const MonthlyMemo = () => {
               >
                 ‹
               </button>
-              <p className="min-w-[5.5rem] text-center text-xs font-medium tracking-wide text-zinc-400">
+              <p className="min-w-[5.5rem] text-center text-xs font-medium tracking-wide tabular-nums text-fg-muted">
                 {formatMemoMonthLabel(month)}
               </p>
               <button
@@ -110,65 +110,65 @@ const MonthlyMemo = () => {
                 ›
               </button>
             </div>
-            <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+            <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-fg">
               월별 메모
             </h2>
           </div>
           <Link
             href={`/memo/add?month=${month}`}
-            className="rounded-full bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-200 hover:text-zinc-800 dark:bg-[#23242b] dark:text-zinc-300 dark:hover:bg-[#2f3038] dark:hover:text-white"
+            className="rounded-full bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
           >
             메모 추가
           </Link>
         </div>
 
         {deleteError ? (
-          <p role="alert" className="mb-3 text-center text-xs text-red-500 dark:text-red-400">
+          <p role="alert" className="mb-3 text-center text-xs text-danger">
             {deleteError}
           </p>
         ) : null}
 
         {loading ? (
-          <p className="px-4 py-10 text-center text-sm text-zinc-400">
+          <p className="px-4 py-10 text-center text-sm text-fg-subtle">
             불러오는 중...
           </p>
         ) : error ? (
-          <div className="rounded-xl border border-dashed border-red-200 px-4 py-8 text-center text-sm dark:border-red-900/60">
-            <p className="text-red-500 dark:text-red-400">{error}</p>
+          <div className="rounded-xl border border-dashed border-danger-line px-4 py-8 text-center text-sm">
+            <p className="text-danger">{error}</p>
             <button
               type="button"
               onClick={reload}
-              className="mt-3 cursor-pointer rounded-full bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-200 hover:text-zinc-800 dark:bg-[#23242b] dark:text-zinc-300 dark:hover:bg-[#2f3038] dark:hover:text-white"
+              className="mt-3 cursor-pointer rounded-full bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               다시 시도
             </button>
           </div>
         ) : memos.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-zinc-200 px-4 py-10 text-center text-sm text-zinc-400 dark:border-[#2a2b33]">
+          <p className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-sm text-fg-subtle">
             {emptyMessage(month)}
           </p>
         ) : (
-          <ul className="divide-y divide-zinc-100 dark:divide-[#2a2b33]">
+          <ul className="divide-y divide-line">
             {memos.map((memo) => (
               <li key={memo.id}>
                 <article className="flex gap-4 py-3.5 first:pt-1 last:pb-0">
                   <time
                     dateTime={memo.created_at}
                     title="작성일"
-                    className="w-12 shrink-0 pt-0.5 text-xs font-semibold tabular-nums text-zinc-400"
+                    className="w-12 shrink-0 pt-0.5 text-xs font-semibold tabular-nums text-fg-subtle"
                   >
                     {dayjs(memo.created_at).format("M/D")}
                   </time>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
-                      <h3 className="min-w-0 break-words text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      <h3 className="min-w-0 break-words text-sm font-semibold text-fg">
                         {memo.title}
                       </h3>
-                      <span className="shrink-0 text-xs text-zinc-400 dark:text-zinc-500">
+                      <span className="shrink-0 text-xs text-fg-subtle">
                         {memo.display_name}
                       </span>
                     </div>
-                    <p className="mt-1 line-clamp-2 whitespace-pre-line break-words text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+                    <p className="mt-1 line-clamp-2 whitespace-pre-line break-words text-sm leading-relaxed text-fg-muted">
                       {memo.body}
                     </p>
                   </div>
@@ -184,7 +184,7 @@ const MonthlyMemo = () => {
                         type="button"
                         disabled={deletingId !== null}
                         onClick={() => handleDelete(memo)}
-                        className="cursor-pointer rounded-full px-2 py-0.5 text-xs font-medium text-red-500 hover:bg-red-50 disabled:cursor-default disabled:opacity-60 dark:text-red-400 dark:hover:bg-[#2a1a1a]"
+                        className="cursor-pointer rounded-full px-2 py-0.5 text-xs font-medium text-danger hover:bg-danger-soft disabled:cursor-default disabled:opacity-60"
                       >
                         {deletingId === memo.id ? "삭제 중" : "삭제"}
                       </button>

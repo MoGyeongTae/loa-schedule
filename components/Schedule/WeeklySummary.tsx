@@ -5,6 +5,7 @@ import dayjs from "dayjs";
 import "dayjs/locale/ko";
 import { useScheduleEvents } from "@/hooks/Calendar/useScheduleEvents";
 import type { CalendarEvent } from "@/types/Calendar/CalendarEvent";
+import { getEventSwatchProps } from "@/util/Calendar/Events/eventPalette";
 import {
   getValidStart,
   isTimeUndetermined,
@@ -24,7 +25,7 @@ const eventKey = (event: CalendarEvent, index: number) =>
 const EventDate = ({ event }: { event: CalendarEvent }) => {
   const start = getValidStart(event);
   const className =
-    "w-14 shrink-0 text-xs font-semibold tabular-nums text-zinc-400";
+    "w-17 shrink-0 whitespace-nowrap text-xs font-semibold tabular-nums text-fg-subtle";
 
   if (!start) return <span className={className}>날짜 미정</span>;
 
@@ -49,33 +50,37 @@ const SummaryList = ({
   showDate = false,
 }: SummaryListProps) => (
   <div className="min-w-0">
-    <h3 className="mb-2 text-xs font-semibold tracking-wide text-zinc-400">
+    <h3 className="mb-2 text-xs font-semibold tracking-wide tabular-nums text-fg-subtle">
       {title}
     </h3>
     {events.length === 0 ? (
-      <p className="rounded-xl border border-dashed border-zinc-200 px-4 py-6 text-center text-sm text-zinc-400 dark:border-[#2a2b33]">
+      <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-subtle">
         {emptyMessage}
       </p>
     ) : (
-      <ul className="divide-y divide-zinc-100 dark:divide-[#2a2b33]">
-        {events.map((event, index) => (
-          <li
-            key={eventKey(event, index)}
-            className="flex items-center gap-3 py-2 text-sm"
-          >
-            <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: event.bgColor }}
-            />
-            {showDate ? <EventDate event={event} /> : null}
-            <span className="w-24 shrink-0 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-              {formatTime(event)}
-            </span>
-            <span className="min-w-0 flex-1 truncate font-medium text-zinc-900 dark:text-zinc-100">
-              {event.person} · {event.title}
-            </span>
-          </li>
-        ))}
+      <ul className="divide-y divide-line">
+        {events.map((event, index) => {
+          const swatch = getEventSwatchProps(event.bgColor);
+
+          return (
+            <li
+              key={eventKey(event, index)}
+              className="flex items-center gap-3 py-2 text-sm"
+            >
+              <span
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ${swatch.className}`}
+                style={swatch.style}
+              />
+              {showDate ? <EventDate event={event} /> : null}
+              <span className="w-24 shrink-0 text-xs tabular-nums text-fg-muted">
+                {formatTime(event)}
+              </span>
+              <span className="min-w-0 flex-1 truncate font-medium text-fg">
+                {event.person} · {event.title}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     )}
   </div>
@@ -100,22 +105,22 @@ const WeeklySummary = () => {
 
   return (
     <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-8">
-      <div className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_10px_30px_rgba(24,24,27,0.06)] dark:border-[#2a2b33] dark:bg-[#17181d] dark:shadow-none">
-        <h2 className="mb-4 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+      <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
+        <h2 className="mb-4 text-lg font-semibold tracking-tight text-fg">
           일정 요약
         </h2>
 
         {loading ? (
-          <p className="px-4 py-10 text-center text-sm text-zinc-400">
+          <p className="px-4 py-10 text-center text-sm text-fg-subtle">
             불러오는 중...
           </p>
         ) : error ? (
-          <div className="rounded-xl border border-dashed border-red-200 px-4 py-8 text-center text-sm dark:border-red-900/60">
-            <p className="text-red-500 dark:text-red-400">{error}</p>
+          <div className="rounded-xl border border-dashed border-danger-line px-4 py-8 text-center text-sm">
+            <p className="text-danger">{error}</p>
             <button
               type="button"
               onClick={reload}
-              className="mt-3 cursor-pointer rounded-full bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-200 hover:text-zinc-800 dark:bg-[#23242b] dark:text-zinc-300 dark:hover:bg-[#2f3038] dark:hover:text-white"
+              className="mt-3 cursor-pointer rounded-full bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               다시 시도
             </button>
