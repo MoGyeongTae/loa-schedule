@@ -5,17 +5,35 @@ import dayjs from "dayjs";
 import "dayjs/locale/ko";
 import { useScheduleEvents } from "@/hooks/Calendar/useScheduleEvents";
 import type { CalendarEvent } from "@/types/Calendar/CalendarEvent";
+import {
+  getValidStart,
+  isTimeUndetermined,
+} from "@/util/Calendar/Events/eventTime";
 import { sortEventsByTime } from "@/util/Calendar/Events/sortEventsByTime";
 import { getWeekRange } from "@/util/Calendar/week";
 
 const formatTime = (event: CalendarEvent): string => {
-  if (event.allDay || !event.start || !event.end) return "시간 미정";
+  if (isTimeUndetermined(event)) return "시간 미정";
 
   return `${dayjs(event.start).format("HH:mm")}–${dayjs(event.end).format("HH:mm")}`;
 };
 
 const eventKey = (event: CalendarEvent, index: number) =>
-  `${event.id ?? "x"}-${dayjs(event.start).valueOf()}-${index}`;
+  `${event.id ?? "x"}-${getValidStart(event)?.valueOf() ?? "none"}-${index}`;
+
+const EventDate = ({ event }: { event: CalendarEvent }) => {
+  const start = getValidStart(event);
+  const className =
+    "w-14 shrink-0 text-xs font-semibold tabular-nums text-zinc-400";
+
+  if (!start) return <span className={className}>날짜 미정</span>;
+
+  return (
+    <time dateTime={start.format("YYYY-MM-DD")} className={className}>
+      {start.locale("ko").format("M/D (dd)")}
+    </time>
+  );
+};
 
 type SummaryListProps = {
   title: string;
@@ -49,14 +67,7 @@ const SummaryList = ({
               className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: event.bgColor }}
             />
-            {showDate ? (
-              <time
-                dateTime={dayjs(event.start).format("YYYY-MM-DD")}
-                className="w-14 shrink-0 text-xs font-semibold tabular-nums text-zinc-400"
-              >
-                {dayjs(event.start).locale("ko").format("M/D (dd)")}
-              </time>
-            ) : null}
+            {showDate ? <EventDate event={event} /> : null}
             <span className="w-24 shrink-0 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
               {formatTime(event)}
             </span>
@@ -78,7 +89,10 @@ const WeeklySummary = () => {
 
   const weekEvents = useMemo(() => sortEventsByTime(events), [events]);
   const todayEvents = useMemo(
-    () => weekEvents.filter((event) => dayjs(event.start).isSame(today, "day")),
+    () =>
+      weekEvents.filter(
+        (event) => getValidStart(event)?.isSame(today, "day") ?? false,
+      ),
     [weekEvents, today],
   );
 

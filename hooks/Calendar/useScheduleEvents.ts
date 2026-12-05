@@ -6,6 +6,17 @@ import { EventDateRange } from "@/types/Calendar/EventDateRange";
 import { fetchScheduleEvents } from "@/util/Calendar/Events/fetchScheduleEvents";
 import { toCalendarEvents } from "@/util/Calendar/Events/toCalendarEvents";
 
+const DEFAULT_ERROR_MESSAGE = "일정을 불러오지 못했습니다.";
+
+// 네트워크 오류(fetch의 TypeError: 'Failed to fetch' 등)나 빈 메시지는 기본 문구로 대체
+const toErrorMessage = (error: unknown): string => {
+  if (!(error instanceof Error) || error instanceof TypeError) {
+    return DEFAULT_ERROR_MESSAGE;
+  }
+
+  return error.message || DEFAULT_ERROR_MESSAGE;
+};
+
 type RequestStatus = {
   // 이 결과가 어떤 요청(기간 + reload 회차)에 대한 것인지
   key: string;
@@ -36,12 +47,7 @@ export const useScheduleEvents = (range: EventDateRange) => {
       .catch((error: unknown) => {
         console.error("schedule-events", error);
         if (ignore) return;
-        setStatus({
-          key: requestKey,
-          error:
-            (error instanceof Error && error.message) ||
-            "일정을 불러오지 못했습니다.",
-        });
+        setStatus({ key: requestKey, error: toErrorMessage(error) });
       });
 
     return () => {
