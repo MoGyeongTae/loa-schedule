@@ -54,7 +54,7 @@ const formatWeekLabel = (start: Dayjs, end: Dayjs) =>
 
 // 시간 열: 시작·종료를 두 줄로, 종일 일정은 "종일"
 const TimeCell = ({ event }: { event: CalendarEvent }) => {
-  if (isTimeUndetermined(event)) {
+  if (isTimeUndetermined(event) || formatMultiDayRange(event)) {
     return <span className="text-xs font-semibold">종일</span>;
   }
 
@@ -122,7 +122,7 @@ const MobileWeekCalendar = ({
           </button>
           <button
             type="button"
-            onClick={() => onSelectDate(today)}
+            onClick={() => onSelectDate(dayjs().startOf("day"))}
             className={NAV_BUTTON_CLASS}
           >
             오늘
@@ -279,7 +279,7 @@ const MobileWeekCalendar = ({
         ) : null}
 
         {dayEvents.length === 0 ? (
-          loading ? null : (
+          loading || error ? null : (
             <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
               <p className="text-sm text-fg-subtle">이 날 일정이 없습니다.</p>
               <button

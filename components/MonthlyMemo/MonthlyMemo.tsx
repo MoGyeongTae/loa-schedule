@@ -81,7 +81,7 @@ const MonthlyMemo = () => {
   return (
     <section className="min-w-0 px-5 py-5">
       <div>
-        <div className="mb-3 flex items-center gap-1 lg:gap-2">
+        <div className="mb-3 flex flex-wrap items-center gap-1 lg:gap-2">
           <h2 className="text-lg font-semibold tracking-tight text-fg">
             월별 메모
           </h2>

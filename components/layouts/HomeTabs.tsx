@@ -96,12 +96,16 @@ const HomeTabs = ({ calendar, summary, memo }: HomeTabsProps) => {
 
       {/* 주간 캘린더 */}
       <main
-        {...panelProps("calendar")}
         className={`min-w-0 px-4 py-4 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:px-6 lg:py-5 ${
           tab === "calendar" ? "" : "hidden"
         }`}
       >
-        {calendar}
+        <div
+          {...panelProps("calendar")}
+          className="min-w-0 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+        >
+          {calendar}
+        </div>
       </main>
 
       {/* 사이드 패널: lg 미만에서는 contents 로 풀려 선택한 탭의 영역만 보인다 */}

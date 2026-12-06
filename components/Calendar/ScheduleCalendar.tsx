@@ -79,7 +79,8 @@ const ScheduleCalendar = () => {
   const [currentDate, setCurrentDate] = useState(() =>
     dayjs().startOf("day").toDate(),
   );
-  const weekStartKey = dayjs(currentDate).startOf("week").valueOf();
+  const currentDay = useMemo(() => dayjs(currentDate), [currentDate]);
+  const weekStartKey = currentDay.startOf("week").valueOf();
   // 주가 바뀔 때만 범위 객체를 새로 만든다 (같은 주 안에서 날짜만 바꾸면 재조회하지 않음)
   const range = useMemo(
     () => getVisibleWeek(new Date(weekStartKey)),
@@ -171,7 +172,7 @@ const ScheduleCalendar = () => {
         </div>
       ) : (
         <MobileWeekCalendar
-          date={dayjs(currentDate)}
+          date={currentDay}
           weekStart={range.start}
           events={visibleEvents}
           overlapDays={overlapDays}
