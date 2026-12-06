@@ -49,7 +49,7 @@ const AuthNav = () => {
       {displayName ? (
         <span
           title="로그인한 사용자"
-          className="flex max-w-[8rem] items-center gap-1.5 rounded-full bg-surface-muted py-1 pr-3 pl-1 text-xs font-semibold text-fg"
+          className="flex max-w-[8rem] items-center gap-1.5 rounded-full bg-surface-muted py-1 pr-1 pl-1 sm:pr-3 text-xs font-semibold text-fg"
         >
           <span
             aria-hidden
@@ -57,7 +57,9 @@ const AuthNav = () => {
           >
             {displayName.slice(0, 1)}
           </span>
-          <span className="truncate">{displayName}</span>
+          {/* 좁은 화면에서는 헤더가 넘치지 않도록 이니셜만 표시 */}
+          <span className="hidden truncate sm:block">{displayName}</span>
+          <span className="sr-only sm:hidden">{displayName}</span>
         </span>
       ) : null}
       <button

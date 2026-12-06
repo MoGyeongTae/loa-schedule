@@ -46,6 +46,8 @@ const isOnDay = (event: CalendarEvent, day: Dayjs): boolean => {
 // 고정 일정 제목("경태 - 알바")처럼 이름이 이미 앞에 붙은 경우 중복 표시하지 않음
 const displayTitle = (event: CalendarEvent): string => {
   const title = String(event.title ?? "");
+  if (!event.person) return title;
+
   const prefix = `${event.person} - `;
   const name = title.startsWith(prefix) ? title.slice(prefix.length) : title;
 
