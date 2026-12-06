@@ -5,9 +5,15 @@ import { useRouter } from "next/navigation";
 import dayjs from "dayjs";
 import { apiFetch } from "@/util/Auth/api";
 import { getEventSwatchProps } from "@/util/Calendar/Events/eventPalette";
+import { notifyScheduleChanged } from "@/util/Calendar/Events/scheduleChanged";
 
 type AddScheduleFormProps = {
   date: string;
+  // 드로어 안에서 쓸 때: 저장/취소 후 페이지 이동 대신 호출 (저장 시 저장한 날짜를 넘긴다)
+  onDone?: (savedDate: string) => void;
+  onCancel?: () => void;
+  // 드로어 안에서는 카드 테두리 없이 그린다 (카드 중첩 금지)
+  embedded?: boolean;
 };
 
 const WEEKDAYS = [
@@ -28,7 +34,16 @@ const COLORS = [
   { id: "red", bg: "#dc2626", label: "빨강" },
 ];
 
-const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
+const LABEL_CLASS = "mb-1.5 block text-xs font-semibold text-fg-muted";
+const FIELD_CLASS =
+  "h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-fg outline-none transition-[border-color,box-shadow] duration-150 ease-soft placeholder:text-fg-subtle focus:border-brand focus:ring-2 focus:ring-brand/20";
+
+const AddScheduleForm = ({
+  date,
+  onDone,
+  onCancel,
+  embedded = false,
+}: AddScheduleFormProps) => {
   const router = useRouter();
   const initialDate = dayjs(date).isValid()
     ? dayjs(date).format("YYYY-MM-DD")
@@ -76,10 +91,17 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
       } catch (error) {
         console.error(error);
       }
+      // 홈 캘린더·일정 요약 등 열려 있는 일정 조회를 바로 최신으로
+      notifyScheduleChanged();
+      if (onDone) {
+        onDone(startDate);
+        return;
+      }
       router.push(`/${initialDate}/schedule`);
     },
     [
       initialDate,
+      onDone,
       router,
       title,
       startDate,
@@ -93,11 +115,15 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl border border-line bg-surface p-6 shadow-sm"
+      className={
+        embedded
+          ? ""
+          : "rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6"
+      }
     >
       <div className="grid gap-5">
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-fg-muted">
+          <span className={LABEL_CLASS}>
             일정 이름
           </span>
           <input
@@ -105,12 +131,12 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="예: 알바"
-            className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong"
+            className={FIELD_CLASS}
           />
         </label>
 
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-fg-muted">
+          <span className={LABEL_CLASS}>
             날짜
           </span>
           <input
@@ -125,16 +151,16 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
                 // Native icon already opened the picker, or showPicker is unsupported.
               }
             }}
-            className="w-full cursor-pointer rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-line-strong"
+            className={`${FIELD_CLASS} cursor-pointer tabular-nums`}
           />
         </label>
 
-        <label className="flex items-center gap-2 text-sm text-fg-muted">
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-fg">
           <input
             type="checkbox"
             checked={allDay}
             onChange={(event) => setAllDay(event.target.checked)}
-            className="accent-brand"
+            className="h-4 w-4 cursor-pointer accent-brand"
           />
           종일
         </label>
@@ -142,38 +168,38 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
         {!allDay && (
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-fg-muted">
+              <span className={LABEL_CLASS}>
                 시작
               </span>
               <input
                 type="time"
                 value={startTime}
                 onChange={(event) => setStartTime(event.target.value)}
-                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong"
+                className={FIELD_CLASS}
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-fg-muted">
+              <span className={LABEL_CLASS}>
                 종료
               </span>
               <input
                 type="time"
                 value={endTime}
                 onChange={(event) => setEndTime(event.target.value)}
-                className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong"
+                className={FIELD_CLASS}
               />
             </label>
           </div>
         )}
 
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-fg-muted">
+          <span className={LABEL_CLASS}>
             반복
           </span>
           <select
             value={repeat}
             onChange={(event) => setRepeat(event.target.value)}
-            className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-line-strong"
+            className={FIELD_CLASS}
           >
             <option value="none">반복 없음</option>
             <option value="weekly">매주 같은 요일</option>
@@ -183,7 +209,7 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
 
         {repeat === "weekly" && (
           <fieldset>
-            <legend className="mb-1.5 block text-sm font-medium text-fg-muted">
+            <legend className={LABEL_CLASS}>
               요일
             </legend>
             <div className="flex flex-wrap gap-2">
@@ -196,10 +222,10 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleWeekday(weekday.value)}
-                    className={`h-9 w-9 cursor-pointer rounded-full text-sm font-medium ${
+                    className={`h-9 w-9 cursor-pointer rounded-full text-sm font-semibold transition-[background-color,color] duration-150 ease-soft ${
                       selected
                         ? "bg-brand text-brand-fg"
-                        : "bg-surface-muted text-fg-muted"
+                        : "bg-surface-muted text-fg-muted hover:bg-surface-hover hover:text-fg"
                     }`}
                   >
                     {weekday.label}
@@ -211,25 +237,46 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
         )}
 
         <fieldset>
-          <legend className="mb-1.5 block text-sm font-medium text-fg-muted">
+          <legend className={LABEL_CLASS}>
             색상
+            <span className="ml-1.5 font-medium text-fg-subtle">
+              {COLORS.find((item) => item.bg === color)?.label}
+            </span>
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             {COLORS.map((item) => {
               // 저장 값(item.bg)은 그대로, 표시 색만 테마 팔레트의 accent
               const swatch = getEventSwatchProps(item.bg);
+              const selected = color === item.bg;
 
               return (
                 <button
                   key={item.id}
                   type="button"
                   aria-label={item.label}
+                  aria-pressed={selected}
+                  title={item.label}
                   onClick={() => setColor(item.bg)}
-                  className={`h-8 w-8 rounded-full border-2 ${swatch.className} ${
-                    color === item.bg ? "border-fg" : "border-transparent"
+                  className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full ring-offset-2 ring-offset-surface transition-[box-shadow] duration-150 ease-soft ${swatch.className} ${
+                    selected ? "ring-2 ring-fg/60" : "hover:ring-2 hover:ring-line-strong"
                   }`}
                   style={swatch.style}
-                />
+                >
+                  {selected ? (
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4 text-surface"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="m5 12 5 5 9-10" />
+                    </svg>
+                  ) : null}
+                </button>
               );
             })}
           </div>
@@ -239,14 +286,16 @@ const AddScheduleForm = ({ date }: AddScheduleFormProps) => {
       <div className="mt-6 flex justify-end gap-2">
         <button
           type="button"
-          onClick={() => router.push(`/${initialDate}/schedule`)}
-          className="cursor-pointer rounded-lg px-4 py-2 text-sm text-fg-muted hover:bg-surface-muted"
+          onClick={() =>
+            onCancel ? onCancel() : router.push(`/${initialDate}/schedule`)
+          }
+          className="h-10 cursor-pointer rounded-lg px-4 text-sm font-medium text-fg-muted transition-[background-color,color] duration-150 ease-soft hover:bg-surface-muted hover:text-fg"
         >
           취소
         </button>
         <button
           type="submit"
-          className="cursor-pointer rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-fg hover:bg-brand-hover"
+          className="h-10 cursor-pointer rounded-lg bg-brand px-5 text-sm font-semibold text-brand-fg transition-[background-color] duration-150 ease-soft hover:bg-brand-hover"
         >
           추가
         </button>

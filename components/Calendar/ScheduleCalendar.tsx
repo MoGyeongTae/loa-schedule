@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
 import { Calendar, dayjsLocalizer } from "react-big-calendar";
 import dayjs, { type Dayjs } from "dayjs";
 import "dayjs/locale/ko";
@@ -11,6 +10,9 @@ import CalendarEventChip from "@/components/Calendar/CalendarEventChip";
 import CalendarToolbar, {
   CalendarFilterContext,
 } from "@/components/Calendar/CalendarToolbar";
+import ScheduleDrawer, {
+  type ScheduleDrawerView,
+} from "@/components/Schedule/ScheduleDrawer";
 import { getFixedEvents } from "@/util/Calendar/Events/fixedEvents";
 import { findOverlapDays } from "@/util/Calendar/Events/findOverlapDays";
 import { useScheduleEvents } from "@/hooks/Calendar/useScheduleEvents";
@@ -62,12 +64,27 @@ const CALENDAR_COMPONENTS = {
   toolbar: CalendarToolbar,
 };
 
-function toSchedulePath(date: Date) {
-  return `/${dayjs(date).format("YYYY-MM-DD")}/schedule`;
-}
+const toDateKey = (date: Date) => dayjs(date).format("YYYY-MM-DD");
+
+type DrawerState = {
+  open: boolean;
+  // 닫히는 애니메이션 동안 내용을 유지하려고 닫아도 마지막 view 를 남겨 둔다
+  view: ScheduleDrawerView | null;
+};
 
 const ScheduleCalendar = () => {
-  const router = useRouter();
+  // 날짜·일정 클릭 / 일정 추가는 페이지 이동 대신 홈 위 드로어로 연다
+  const [drawer, setDrawer] = useState<DrawerState>({ open: false, view: null });
+  const openDrawer = useCallback((view: ScheduleDrawerView) => {
+    setDrawer({ open: true, view });
+  }, []);
+  const closeDrawer = useCallback(() => {
+    setDrawer((current) => ({ ...current, open: false }));
+  }, []);
+  const openDay = useCallback(
+    (date: Date) => openDrawer({ mode: "day", date: toDateKey(date) }),
+    [openDrawer],
+  );
   const [currentDate, setCurrentDate] = useState(() => dayjs().toDate());
   const [range, setRange] = useState<DateRange>({
     start: dayjs(),
@@ -101,7 +118,15 @@ const ScheduleCalendar = () => {
       : [];
   }, [events, onlyMine]);
 
-  const filterContext = useMemo(() => ({ onlyMine, setOnlyMine }), [onlyMine]);
+  const filterContext = useMemo(
+    () => ({
+      onlyMine,
+      setOnlyMine,
+      // 툴바 "+ 일정 추가": 오늘 날짜로 드로어의 추가 폼을 연다
+      onAdd: () => openDrawer({ mode: "add", date: toDateKey(new Date()) }),
+    }),
+    [onlyMine, openDrawer],
+  );
 
   const onHandleRangeChange = (
     nextRange: Date[] | { start: Date; end: Date },
@@ -121,15 +146,11 @@ const ScheduleCalendar = () => {
           onNavigate={setCurrentDate}
           onRangeChange={onHandleRangeChange}
           selectable
-          onSelectSlot={({ start }) => {
-            router.push(toSchedulePath(start));
-          }}
+          onSelectSlot={({ start }) => openDay(start)}
           onSelectEvent={(event) => {
-            if (event.start) router.push(toSchedulePath(event.start));
+            if (event.start) openDay(event.start);
           }}
-          onDrillDown={(date) => {
-            router.push(toSchedulePath(date));
-          }}
+          onDrillDown={openDay}
           defaultView="week"
           views={["week"]}
           min={CALENDAR_MIN_TIME}
@@ -152,6 +173,12 @@ const ScheduleCalendar = () => {
           }}
         />
       </div>
+      <ScheduleDrawer
+        open={drawer.open}
+        view={drawer.view}
+        onChangeView={openDrawer}
+        onClose={closeDrawer}
+      />
     </CalendarFilterContext.Provider>
   );
 };

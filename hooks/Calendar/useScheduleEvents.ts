@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarEventData } from "@/types/Calendar/CalendarEventData";
 import { EventDateRange } from "@/types/Calendar/EventDateRange";
 import { fetchScheduleEvents } from "@/util/Calendar/Events/fetchScheduleEvents";
+import { SCHEDULE_CHANGED_EVENT } from "@/util/Calendar/Events/scheduleChanged";
 import { toCalendarEvents } from "@/util/Calendar/Events/toCalendarEvents";
 
 const DEFAULT_ERROR_MESSAGE = "일정을 불러오지 못했습니다.";
@@ -32,6 +33,12 @@ export const useScheduleEvents = (range: EventDateRange) => {
   const reload = useCallback(() => {
     setReloadKey((current) => current + 1);
   }, []);
+
+  // 다른 곳(드로어·추가 폼 등)에서 일정을 생성·삭제하면 다시 불러온다
+  useEffect(() => {
+    window.addEventListener(SCHEDULE_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(SCHEDULE_CHANGED_EVENT, reload);
+  }, [reload]);
 
   const requestKey = `${range.start.valueOf()}-${range.end.valueOf()}#${reloadKey}`;
 

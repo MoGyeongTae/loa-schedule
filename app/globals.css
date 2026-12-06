@@ -27,6 +27,7 @@
   --danger-line: #f1c9c5;
   --overlap: #fbf0f2; /* 겹치는 날 강조 */
   --shadow-card: 0 10px 30px rgba(26, 29, 33, 0.06);
+  color-scheme: light;
 }
 
 .dark {
@@ -70,6 +71,9 @@
   --color-danger-line: var(--danger-line);
   --shadow-card: var(--shadow-card);
 
+  /* 모션: 드로어·모달·테마·세그먼트 전환 공통 이징 (ease-soft) */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
   --font-sans:
     "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
@@ -84,6 +88,25 @@
   --text-base--line-height: 1.5rem;
   --text-lg: 1.125rem;
   --text-lg--line-height: 1.625rem;
+}
+
+/* 테마 전환 순간에만 모든 전환을 꺼서 색이 한 번에 바뀌게 한다 */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+/* 모션 줄이기: 모든 전환·애니메이션 끄기 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 body {
@@ -103,9 +126,16 @@ textarea::placeholder {
   color: var(--fg-subtle);
 }
 
-.dark input[type="date"]::-webkit-calendar-picker-indicator,
-.dark input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.85);
+/* date/time 입력의 달력·시계 아이콘: color-scheme 으로 테마에 맞춰 그려지게 두고 살짝만 흐리게 */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
 }
 
 .dark select option {
