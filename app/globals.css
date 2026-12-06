@@ -200,3 +200,24 @@ textarea::placeholder {
   --event-text: #f8c1bc;
   --event-border: rgba(239, 127, 118, 0.3);
 }
+
+/* 얇은 토큰색 스크롤바 (사이드 패널 등) */
+.thin-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}

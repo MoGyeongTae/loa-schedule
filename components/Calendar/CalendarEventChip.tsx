@@ -6,7 +6,7 @@ type CalendarEventChipProps = {
 
 const CalendarEventChip = ({ event }: CalendarEventChipProps) => {
   return (
-    <div className="flex h-full min-h-0 flex-col justify-center gap-0.5 overflow-hidden px-2 py-1">
+    <div className="flex h-full min-h-0 flex-col justify-start gap-0.5 overflow-hidden px-2 py-1">
       {event.person ? (
         <span className="truncate text-xs font-medium leading-none">
           {event.person}

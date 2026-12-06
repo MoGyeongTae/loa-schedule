@@ -79,79 +79,77 @@ const MonthlyMemo = () => {
   };
 
   return (
-    <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-8">
-      <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div>
-            <div className="-ml-1.5 flex items-center gap-0.5">
-              <button
-                type="button"
-                aria-label="이전 달"
-                onClick={() => {
-                  setMonth((current) => shiftMemoMonth(current, -1));
-                  setDeleteError(null);
-                }}
-                className={NAV_BUTTON_CLASS}
-              >
-                ‹
-              </button>
-              <p className="min-w-[5.5rem] text-center text-xs font-medium tracking-wide tabular-nums text-fg-muted">
-                {formatMemoMonthLabel(month)}
-              </p>
-              <button
-                type="button"
-                aria-label="다음 달"
-                onClick={() => {
-                  setMonth((current) => shiftMemoMonth(current, 1));
-                  setDeleteError(null);
-                }}
-                className={NAV_BUTTON_CLASS}
-              >
-                ›
-              </button>
-            </div>
-            <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-fg">
-              월별 메모
-            </h2>
+    <section className="min-w-0 px-5 py-5">
+      <div>
+        <div className="mb-3 flex items-center gap-2">
+          <h2 className="text-lg font-semibold tracking-tight text-fg">
+            월별 메모
+          </h2>
+          <div className="flex items-center">
+            <button
+              type="button"
+              aria-label="이전 달"
+              onClick={() => {
+                setMonth((current) => shiftMemoMonth(current, -1));
+                setDeleteError(null);
+              }}
+              className={NAV_BUTTON_CLASS}
+            >
+              ‹
+            </button>
+            <p className="min-w-[5.5rem] text-center text-xs font-medium tracking-wide tabular-nums text-fg-muted">
+              {formatMemoMonthLabel(month)}
+            </p>
+            <button
+              type="button"
+              aria-label="다음 달"
+              onClick={() => {
+                setMonth((current) => shiftMemoMonth(current, 1));
+                setDeleteError(null);
+              }}
+              className={NAV_BUTTON_CLASS}
+            >
+              ›
+            </button>
           </div>
           <Link
             href={`/memo/add?month=${month}`}
-            className="rounded-full bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
+            className="ml-auto shrink-0 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
           >
             메모 추가
           </Link>
         </div>
 
         {deleteError ? (
-          <p role="alert" className="mb-3 text-center text-xs text-danger">
+          <p role="alert" className="mb-3 text-xs text-danger">
             {deleteError}
           </p>
         ) : null}
 
         {loading ? (
-          <p className="px-4 py-10 text-center text-sm text-fg-subtle">
+          <p className="py-2 text-sm text-fg-subtle">
             불러오는 중...
           </p>
         ) : error ? (
-          <div className="rounded-xl border border-dashed border-danger-line px-4 py-8 text-center text-sm">
+          <div className="py-2 text-sm">
             <p className="text-danger">{error}</p>
             <button
               type="button"
               onClick={reload}
-              className="mt-3 cursor-pointer rounded-full bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
+              className="mt-2 cursor-pointer rounded-full bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               다시 시도
             </button>
           </div>
         ) : memos.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-sm text-fg-subtle">
+          <p className="py-2 text-sm text-fg-subtle">
             {emptyMessage(month)}
           </p>
         ) : (
           <ul className="divide-y divide-line">
             {memos.map((memo) => (
               <li key={memo.id}>
-                <article className="flex gap-4 py-3.5 first:pt-1 last:pb-0">
+                <article className="flex gap-3 py-3 first:pt-1 last:pb-0">
                   <time
                     dateTime={memo.created_at}
                     title="작성일"
