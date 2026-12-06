@@ -5,7 +5,12 @@ import { useSyncExternalStore } from "react";
 const THEME_KEY = "theme";
 
 function applyTheme(theme: "dark" | "light") {
-  document.documentElement.classList.toggle("dark", theme === "dark");
+  const root = document.documentElement;
+  // 전환 순간에만 transition을 꺼서 요소별 시차 없이 한 번에 바뀌게 한다
+  root.classList.add("theme-switching");
+  root.classList.toggle("dark", theme === "dark");
+  void root.offsetHeight; // 강제 리플로우로 새 색을 전환 없이 확정
+  requestAnimationFrame(() => root.classList.remove("theme-switching"));
   localStorage.setItem(THEME_KEY, theme);
 }
 

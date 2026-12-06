@@ -90,18 +90,11 @@
   --text-lg--line-height: 1.625rem;
 }
 
-/*
- * 다크모드 전환: 색 관련 속성만 부드럽게 (transition-all 금지).
- * base 레이어라 transition-* 유틸리티가 있는 요소는 유틸리티 값이 우선한다.
- */
-@layer base {
-  *,
-  ::before,
-  ::after {
-    transition-property: background-color, border-color, color, fill, stroke;
-    transition-duration: 180ms;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
+/* 테마 전환 순간에만 모든 전환을 꺼서 색이 한 번에 바뀌게 한다 */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
 }
 
 /* 모션 줄이기: 모든 전환·애니메이션 끄기 */
