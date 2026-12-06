@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { getAuthUser } from "@/util/Auth/session";
 import {
   ACCESS_TOKEN_EVENT,
   clearAccessToken,
@@ -12,9 +13,14 @@ import {
 const AuthNav = () => {
   const router = useRouter();
   const [hasToken, setHasToken] = useState(false);
+  // 로그인 사용자 이름: 로그인 응답으로 저장된 access token(JWT)의 display_name
+  const [displayName, setDisplayName] = useState<string | null>(null);
 
   useEffect(() => {
-    const sync = () => setHasToken(getAccessToken() != null);
+    const sync = () => {
+      setHasToken(getAccessToken() != null);
+      setDisplayName(getAuthUser()?.display_name ?? null);
+    };
     sync();
     window.addEventListener(ACCESS_TOKEN_EVENT, sync);
     return () => window.removeEventListener(ACCESS_TOKEN_EVENT, sync);
@@ -23,6 +29,7 @@ const AuthNav = () => {
   const handleLogout = () => {
     clearAccessToken();
     setHasToken(false);
+    setDisplayName(null);
     router.push("/login");
   };
 
@@ -38,13 +45,29 @@ const AuthNav = () => {
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleLogout}
-      className="cursor-pointer text-sm text-fg-muted hover:text-fg"
-    >
-      로그아웃
-    </button>
+    <div className="flex items-center gap-3">
+      {displayName ? (
+        <span
+          title="로그인한 사용자"
+          className="flex max-w-[8rem] items-center gap-1.5 rounded-full bg-surface-muted py-1 pr-3 pl-1 text-xs font-semibold text-fg"
+        >
+          <span
+            aria-hidden
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs leading-none text-brand"
+          >
+            {displayName.slice(0, 1)}
+          </span>
+          <span className="truncate">{displayName}</span>
+        </span>
+      ) : null}
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="cursor-pointer whitespace-nowrap text-sm text-fg-muted hover:text-fg"
+      >
+        로그아웃
+      </button>
+    </div>
   );
 };
 

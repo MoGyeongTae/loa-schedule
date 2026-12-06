@@ -221,3 +221,42 @@
 .loa-calendar .rbc-day-bg {
   background: var(--cal-surface);
 }
+
+/* 툴바는 CalendarToolbar 컴포넌트가 직접 그린다 */
+.loa-calendar .rbc-time-view {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+/* 내부 스크롤바: 얇은 토큰색. 헤더 정렬용 여백(rbc-overflowing)도 같은 폭으로 맞춘다 */
+/* Chromium 은 scrollbar-color/width 를 지정하면 ::-webkit-scrollbar 를 무시하므로 Firefox 에만 적용 */
+@supports not selector(::-webkit-scrollbar) {
+  .loa-calendar .rbc-time-content {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+.loa-calendar .rbc-time-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.loa-calendar .rbc-time-content::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.loa-calendar .rbc-time-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.loa-calendar .rbc-time-header.rbc-overflowing {
+  margin-right: 8px !important;
+}
+
+/* 데스크톱: 시간 칸을 뷰포트 높이에 맞춰 늘이고 줄여 05~24시가 한 화면에 들어오게 */
+@media (min-width: 1024px) {
+  .loa-calendar .rbc-timeslot-group {
+    min-height: 28px;
+  }
+}
