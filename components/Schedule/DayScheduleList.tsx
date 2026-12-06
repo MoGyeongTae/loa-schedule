@@ -1,60 +1,70 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import dayjs from "dayjs";
-import type { CalendarEventData } from "@/types/Calendar/CalendarEventData";
+import dayjs, { type Dayjs } from "dayjs";
+import type { CalendarEvent } from "@/types/Calendar/CalendarEvent";
 import { canManageSchedule, getAuthUser } from "@/util/Auth/session";
 import { deleteScheduleEvent } from "@/util/Calendar/Events/fetchScheduleEvents";
-import { getEventSwatchProps } from "@/util/Calendar/Events/eventPalette";
+import { getEventProps } from "@/util/Calendar/Events/eventPalette";
+import {
+  formatMultiDayRange,
+  getEventName,
+  isEventOnDay,
+  isTimeUndetermined,
+} from "@/util/Calendar/Events/eventTime";
+import { sortEventsByTime } from "@/util/Calendar/Events/sortEventsByTime";
+import { notifyScheduleChanged } from "@/util/Calendar/Events/scheduleChanged";
 
 type DayScheduleListProps = {
-  date: string;
-  items: CalendarEventData[];
-  onDeleted: () => void;
+  day: Dayjs;
+  // 고정 일정 + 서버 일정 (useDaySchedule)
+  events: CalendarEvent[];
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
 };
 
-function isOnDate(item: CalendarEventData, date: dayjs.Dayjs): boolean {
-  if (item.week_days && item.week_days.length > 0) {
-    const start = dayjs(item.event_date).startOf("day");
-    return (
-      (date.isAfter(start, "day") || date.isSame(start, "day")) &&
-      item.week_days.includes(date.day())
-    );
-  }
+const formatTime = (event: CalendarEvent): string => {
+  const multiDay = formatMultiDayRange(event);
+  if (multiDay) return `종일 · ${multiDay}`;
+  if (isTimeUndetermined(event)) return "종일";
 
-  return dayjs(item.event_date).isSame(date, "day");
-}
+  return `${dayjs(event.start).format("HH:mm")} – ${dayjs(event.end).format("HH:mm")}`;
+};
 
-function formatTimeRange(item: CalendarEventData): string {
-  if (!item.start_time || !item.end_time) {
-    return "종일";
-  }
+// 서버 일정은 id 가 있고, 고정 일정(코드에 정의된 알바·교대)은 id 가 없다
+const isFixed = (event: CalendarEvent) => event.id == null;
 
-  return `${item.start_time.slice(0, 5)} – ${item.end_time.slice(0, 5)}`;
-}
-
-const DayScheduleList = ({ date, items, onDeleted }: DayScheduleListProps) => {
+// 하루 일정 목록 (홈 드로어와 /[date]/schedule 페이지가 함께 사용)
+// 고정 일정은 수정·삭제 없는 '고정' 항목으로, 서버 일정은 권한이 있으면 삭제 버튼과 함께 표시
+const DayScheduleList = ({
+  day,
+  events,
+  loading,
+  error,
+  onRetry,
+}: DayScheduleListProps) => {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [authUser] = useState(() =>
     typeof window === "undefined" ? null : getAuthUser(),
   );
 
-  const dayItems = useMemo(() => {
-    const parsed = dayjs(date);
-    const target = parsed.isValid() ? parsed.startOf("day") : dayjs().startOf("day");
-    return items.filter((item) => isOnDate(item, target));
-  }, [date, items]);
+  const dayEvents = useMemo(
+    () => sortEventsByTime(events.filter((event) => isEventOnDay(event, day))),
+    [events, day],
+  );
 
-  const handleDelete = async (item: CalendarEventData) => {
-    if (!confirm(`"${item.name}" 일정을 삭제할까요?`)) {
+  const handleDelete = async (event: CalendarEvent) => {
+    if (event.id == null) return;
+    if (!confirm(`"${getEventName(event)}" 일정을 삭제할까요?`)) {
       return;
     }
 
-    setDeletingId(item.id);
+    setDeletingId(event.id);
 
     try {
-      await deleteScheduleEvent(item.id);
-      onDeleted();
+      await deleteScheduleEvent(event.id);
+      notifyScheduleChanged();
     } catch (error) {
       console.error(error);
       alert("일정을 삭제하지 못했습니다.");
@@ -63,59 +73,93 @@ const DayScheduleList = ({ date, items, onDeleted }: DayScheduleListProps) => {
     }
   };
 
-  if (dayItems.length === 0) {
+  // 서버 일정을 못 불러와도 고정 일정은 보여 준다
+  const status = loading ? (
+    <p className="text-sm text-fg-subtle">불러오는 중...</p>
+  ) : error ? (
+    <div className="flex items-center gap-3 text-sm">
+      <p className="text-danger">{error}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="cursor-pointer rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
+      >
+        다시 시도
+      </button>
+    </div>
+  ) : null;
+
+  if (dayEvents.length === 0) {
     return (
-      <p className="mt-6 text-sm text-fg-muted">
-        이 날 등록된 일정이 없습니다.
-      </p>
+      <div className="grid gap-3">
+        {status}
+        {loading || error ? null : (
+          <p className="py-6 text-center text-sm text-fg-subtle">
+            이 날 등록된 일정이 없습니다.
+          </p>
+        )}
+      </div>
     );
   }
 
   return (
-    <ul className="mt-6 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-      {dayItems.map((item) => {
-        const canDelete = canManageSchedule(item.uid, authUser);
-        // 값이 없으면 캘린더와 같은 기본 색, 빈 문자열·무효 값은 getEventSwatchProps 가 브랜드 색으로 처리
-        const bgColor = item.event_options?.bgColor;
-        const swatch = getEventSwatchProps(
-          bgColor == null
-            ? "#84b6f4"
-            : typeof bgColor === "string"
-              ? bgColor
-              : null,
-        );
+    <div className="grid gap-3">
+      {status}
+      <ul className="grid gap-2">
+        {dayEvents.map((event, index) => {
+          const fixed = isFixed(event);
+          const canDelete =
+            !fixed && event.uid != null && canManageSchedule(event.uid, authUser);
+          const tone = getEventProps(event.bgColor);
+          const name = getEventName(event);
 
-        return (
-          <li
-            key={item.id}
-            className="flex items-center gap-3 px-4 py-3"
-          >
-            <span
-              className={`h-3 w-3 shrink-0 rounded-full ${swatch.className}`}
-              style={swatch.style}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-fg">
-                {item.user_name} · {item.name}
-              </p>
-              <p className="text-xs tabular-nums text-fg-muted">
-                {formatTimeRange(item)}
-              </p>
-            </div>
-            {canDelete ? (
-              <button
-                type="button"
-                disabled={deletingId === item.id}
-                onClick={() => handleDelete(item)}
-                className="cursor-pointer rounded-lg px-3 py-1.5 text-sm text-danger hover:bg-danger-soft disabled:opacity-60"
-              >
-                {deletingId === item.id ? "삭제 중" : "삭제"}
-              </button>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+          return (
+            <li
+              key={`${event.id ?? "fixed"}-${String(event.title)}-${index}`}
+              className={`flex min-h-14 items-center gap-3 rounded-lg py-2.5 pr-2 pl-4 ${tone.className}`}
+              style={{
+                ...tone.style,
+                backgroundColor: "var(--event-bg)",
+                color: "var(--event-text)",
+                boxShadow: "inset 3px 0 0 var(--event-accent)",
+              }}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">
+                  {event.person ? (
+                    <span className="font-medium opacity-80">
+                      {event.person} ·{" "}
+                    </span>
+                  ) : null}
+                  {name}
+                </p>
+                <p className="text-xs tabular-nums opacity-80">
+                  {formatTime(event)}
+                </p>
+              </div>
+              {fixed ? (
+                <span
+                  title="코드로 정해진 고정 일정이라 수정·삭제할 수 없습니다."
+                  className="shrink-0 rounded-full bg-surface/70 px-2.5 py-0.5 text-xs font-semibold text-fg-muted"
+                >
+                  고정
+                </span>
+              ) : canDelete ? (
+                <button
+                  type="button"
+                  disabled={deletingId === event.id}
+                  onClick={() => handleDelete(event)}
+                  aria-label={`${name} 삭제`}
+                  className="shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-60"
+                >
+                  {deletingId === event.id ? "삭제 중" : "삭제"}
+                </button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 };
 

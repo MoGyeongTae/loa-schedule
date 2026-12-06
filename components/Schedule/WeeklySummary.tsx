@@ -1,14 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import dayjs, { type Dayjs } from "dayjs";
+import dayjs from "dayjs";
 import "dayjs/locale/ko";
 import { useScheduleEvents } from "@/hooks/Calendar/useScheduleEvents";
 import type { CalendarEvent } from "@/types/Calendar/CalendarEvent";
 import { getEventSwatchProps } from "@/util/Calendar/Events/eventPalette";
 import { getFixedEvents } from "@/util/Calendar/Events/fixedEvents";
 import {
+  formatMultiDayRange,
+  getEventName,
   getValidStart,
+  isEventOnDay,
   isTimeUndetermined,
 } from "@/util/Calendar/Events/eventTime";
 import { sortEventsByTime } from "@/util/Calendar/Events/sortEventsByTime";
@@ -16,43 +19,17 @@ import { getWeekRange } from "@/util/Calendar/week";
 
 const formatTime = (event: CalendarEvent): string => {
   // 여러 날에 걸친 종일 일정(고정 교대 일정 등)은 기간으로 표시
-  if (event.allDay && event.start && event.end) {
-    const start = dayjs(event.start);
-    const lastDay = dayjs(event.end).subtract(1, "day");
-    if (lastDay.isAfter(start, "day")) {
-      return `${start.format("M/D")}–${lastDay.format("M/D")}`;
-    }
-  }
+  const multiDay = formatMultiDayRange(event);
+  if (multiDay) return multiDay;
 
   if (isTimeUndetermined(event)) return "시간 미정";
 
   return `${dayjs(event.start).format("HH:mm")}–${dayjs(event.end).format("HH:mm")}`;
 };
 
-// 오늘 시작하는 일정 + 오늘에 걸쳐 있는 여러 날 종일 일정
-const isOnDay = (event: CalendarEvent, day: Dayjs): boolean => {
-  const start = getValidStart(event);
-  if (!start) return false;
-  if (start.isSame(day, "day")) return true;
-
-  return Boolean(
-    event.allDay &&
-      event.end &&
-      start.isBefore(day, "day") &&
-      dayjs(event.end).isAfter(day, "day"),
-  );
-};
-
 // 고정 일정 제목("경태 - 알바")처럼 이름이 이미 앞에 붙은 경우 중복 표시하지 않음
-const displayTitle = (event: CalendarEvent): string => {
-  const title = String(event.title ?? "");
-  if (!event.person) return title;
-
-  const prefix = `${event.person} - `;
-  const name = title.startsWith(prefix) ? title.slice(prefix.length) : title;
-
-  return `${event.person} · ${name}`;
-};
+const displayTitle = (event: CalendarEvent): string =>
+  event.person ? `${event.person} · ${getEventName(event)}` : getEventName(event);
 
 const eventKey = (event: CalendarEvent, index: number) =>
   `${event.id ?? "x"}-${getValidStart(event)?.valueOf() ?? "none"}-${index}`;
@@ -134,7 +111,7 @@ const WeeklySummary = () => {
     [range, events],
   );
   const todayEvents = useMemo(
-    () => weekEvents.filter((event) => isOnDay(event, today)),
+    () => weekEvents.filter((event) => isEventOnDay(event, today)),
     [weekEvents, today],
   );
 
