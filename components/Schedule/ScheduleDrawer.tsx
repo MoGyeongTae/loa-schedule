@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import "dayjs/locale/ko";
 import AddScheduleForm from "@/components/Schedule/AddScheduleForm";
@@ -26,8 +27,11 @@ type ScheduleDrawerProps = {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// 모바일은 44px 터치 타깃, sm 이상은 36px
 const ICON_BUTTON_CLASS =
-  "flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted transition-[background-color,color] duration-150 ease-soft hover:bg-surface-muted hover:text-fg";
+  "flex h-11 w-11 shrink-0 sm:h-9 sm:w-9 cursor-pointer items-center justify-center rounded-full text-fg-muted transition-[background-color,color] duration-150 ease-soft hover:bg-surface-muted hover:text-fg";
+
+const noopSubscribe = () => () => {};
 
 const DayView = ({ date }: { date: string }) => {
   const { day, events, loading, error, reload } = useDaySchedule(date);
@@ -138,10 +142,22 @@ const ScheduleDrawer = ({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose]);
 
+  // 포털 대상(document.body)은 브라우저에서만 있으므로 서버·하이드레이션 단계에서는 그리지 않는다
+  const canPortal = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+
   const heading = view ? formatTitle(view.date) : { title: "", sub: "" };
   const isAdd = view?.mode === "add";
 
-  return (
+  if (!canPortal) return null;
+
+  // 홈 레이아웃(<main> 등) 안이 아니라 document.body 바로 아래 최상위 레이어로 띄운다.
+  // 그래야 조상 요소의 쌓임 맥락(stacking context)에 갇히지 않고
+  // 고정 헤더(z-50)·우측 사이드바보다 항상 위에 덮인다.
+  return createPortal(
     <div
       // 닫힐 때는 슬라이드가 끝난 뒤(240ms) visibility 를 숨겨 포커스·스크린리더에서 빠지게 한다
       className={`fixed inset-0 z-[60] transition-[visibility] duration-0 ${
@@ -172,11 +188,11 @@ const ScheduleDrawer = ({
             setClosedSession(session);
           }
         }}
-        className={`absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col border-l border-line bg-surface shadow-[0_0_40px_rgba(13,16,21,0.18)] outline-none transition-[transform,opacity] duration-[240ms] ease-soft ${
+        className={`absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col border-line sm:border-l bg-surface shadow-[0_0_40px_rgba(13,16,21,0.18)] outline-none transition-[transform,opacity] duration-[240ms] ease-soft ${
           open ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
         }`}
       >
-        <header className="flex items-center gap-2 border-b border-line px-4 py-3.5 sm:px-5">
+        <header className="flex items-center gap-2 border-b border-line py-2.5 pr-2 pl-4 sm:py-3.5 sm:pr-5 sm:pl-5">
           {isAdd && view?.fromDay ? (
             <button
               type="button"
@@ -215,7 +231,7 @@ const ScheduleDrawer = ({
               onClick={() =>
                 onChangeView({ mode: "add", date: view.date, fromDay: true })
               }
-              className="h-9 shrink-0 cursor-pointer rounded-full bg-brand px-3.5 text-xs font-semibold text-brand-fg transition-[background-color] duration-150 ease-soft hover:bg-brand-hover"
+              className="h-11 shrink-0 cursor-pointer rounded-full bg-brand px-4 text-sm sm:h-9 sm:px-3.5 sm:text-xs font-semibold text-brand-fg transition-[background-color] duration-150 ease-soft hover:bg-brand-hover"
             >
               + 일정 추가
             </button>
@@ -240,7 +256,7 @@ const ScheduleDrawer = ({
           </button>
         </header>
 
-        <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+        <div className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
           {view == null || !showContent ? null : isAdd ? (
             <AddScheduleForm
               // 날짜가 바뀌거나 다시 열리면 폼 초기값을 새로 잡는다
@@ -261,7 +277,8 @@ const ScheduleDrawer = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
