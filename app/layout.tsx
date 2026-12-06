@@ -24,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="flex min-h-full flex-col pt-[76px]">
+      <body className="flex min-h-full flex-col pt-[60px] md:pt-[76px]">
         <AuthGate>
           <Header />
           {children}

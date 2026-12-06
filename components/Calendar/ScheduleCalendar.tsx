@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { Calendar, dayjsLocalizer } from "react-big-calendar";
-import dayjs, { type Dayjs } from "dayjs";
+import dayjs from "dayjs";
 import "dayjs/locale/ko";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import "./calendar.css";
@@ -10,38 +10,29 @@ import CalendarEventChip from "@/components/Calendar/CalendarEventChip";
 import CalendarToolbar, {
   CalendarFilterContext,
 } from "@/components/Calendar/CalendarToolbar";
+import MobileWeekCalendar from "@/components/Calendar/MobileWeekCalendar";
 import ScheduleDrawer, {
   type ScheduleDrawerView,
 } from "@/components/Schedule/ScheduleDrawer";
 import { getFixedEvents } from "@/util/Calendar/Events/fixedEvents";
 import { findOverlapDays } from "@/util/Calendar/Events/findOverlapDays";
 import { useScheduleEvents } from "@/hooks/Calendar/useScheduleEvents";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { CALENDAR_MIN_TIME } from "@/util/Calendar/calendarTime";
 import { getEventProps } from "@/util/Calendar/Events/eventPalette";
 import { getAuthUser } from "@/util/Auth/session";
 import type { CalendarEvent } from "@/types/Calendar/CalendarEvent";
+import type { EventDateRange as DateRange } from "@/types/Calendar/EventDateRange";
 
 dayjs.locale("ko");
 
 const localizer = dayjsLocalizer(dayjs);
 
-type DateRange = {
-  start: Dayjs;
-  end: Dayjs;
-};
-
-function getRangeBounds(range: Date[] | { start: Date; end: Date }): DateRange {
-  if (Array.isArray(range)) {
-    return {
-      start: dayjs(range[0]).startOf("day"),
-      end: dayjs(range[range.length - 1]).endOf("day"),
-    };
-  }
-
-  return {
-    start: dayjs(range.start).startOf("day"),
-    end: dayjs(range.end).endOf("day"),
-  };
+// 화면에 보이는 주의 범위: react-big-calendar 주간 뷰와 같은 기준(로캘 주 시작 요일)으로
+// 선택 날짜에서 바로 계산해 모바일·데스크톱이 같은 범위의 일정을 쓴다.
+function getVisibleWeek(date: Date): DateRange {
+  const start = dayjs(date).startOf("week");
+  return { start, end: start.add(6, "day").endOf("day") };
 }
 
 const messages = {
@@ -85,12 +76,23 @@ const ScheduleCalendar = () => {
     (date: Date) => openDrawer({ mode: "day", date: toDateKey(date) }),
     [openDrawer],
   );
-  const [currentDate, setCurrentDate] = useState(() => dayjs().toDate());
-  const [range, setRange] = useState<DateRange>({
-    start: dayjs(),
-    end: dayjs().add(7, "day"),
-  });
-  const { events: scheduleEvents } = useScheduleEvents(range);
+  const [currentDate, setCurrentDate] = useState(() =>
+    dayjs().startOf("day").toDate(),
+  );
+  const weekStartKey = dayjs(currentDate).startOf("week").valueOf();
+  // 주가 바뀔 때만 범위 객체를 새로 만든다 (같은 주 안에서 날짜만 바꾸면 재조회하지 않음)
+  const range = useMemo(
+    () => getVisibleWeek(new Date(weekStartKey)),
+    [weekStartKey],
+  );
+  const {
+    events: scheduleEvents,
+    loading,
+    error,
+    reload,
+  } = useScheduleEvents(range);
+  // md(768px) 미만은 요일 스트립 + 일간 목록, 이상은 react-big-calendar 주간 뷰
+  const isDesktop = useMediaQuery("(min-width: 768px)", true);
   // 내 일정만 보기 (기본값: 전체 보기)
   const [onlyMine, setOnlyMine] = useState(false);
 
@@ -128,51 +130,63 @@ const ScheduleCalendar = () => {
     [onlyMine, openDrawer],
   );
 
-  const onHandleRangeChange = (
-    nextRange: Date[] | { start: Date; end: Date },
-  ) => {
-    setRange(getRangeBounds(nextRange));
-  };
-
   return (
     <CalendarFilterContext.Provider value={filterContext}>
-      <div className="loa-calendar flex h-[680px] min-w-0 flex-col lg:h-full">
-        <Calendar
-          localizer={localizer}
-          events={visibleEvents}
-          startAccessor="start"
-          endAccessor="end"
-          date={currentDate}
-          onNavigate={setCurrentDate}
-          onRangeChange={onHandleRangeChange}
-          selectable
-          onSelectSlot={({ start }) => openDay(start)}
-          onSelectEvent={(event) => {
-            if (event.start) openDay(event.start);
-          }}
-          onDrillDown={openDay}
-          defaultView="week"
-          views={["week"]}
-          min={CALENDAR_MIN_TIME}
-          culture="ko"
-          messages={messages}
-          components={CALENDAR_COMPONENTS}
-          formats={{
-            timeGutterFormat: "HH:mm",
-            dayFormat: "ddd D",
-            eventTimeRangeFormat: () => "",
-          }}
-          className="min-h-0 flex-1"
-          eventPropGetter={(event: CalendarEvent) => getEventProps(event.bgColor)}
-          dayPropGetter={(date) => {
-            if (!overlapDays.has(dayjs(date).format("YYYY-MM-DD"))) return {};
+      {isDesktop ? (
+        <div className="loa-calendar flex h-[680px] min-w-0 flex-col lg:h-full">
+          <Calendar
+            localizer={localizer}
+            events={visibleEvents}
+            startAccessor="start"
+            endAccessor="end"
+            date={currentDate}
+            onNavigate={setCurrentDate}
+            selectable
+            onSelectSlot={({ start }) => openDay(start)}
+            onSelectEvent={(event) => {
+              if (event.start) openDay(event.start);
+            }}
+            onDrillDown={openDay}
+            defaultView="week"
+            views={["week"]}
+            min={CALENDAR_MIN_TIME}
+            culture="ko"
+            messages={messages}
+            components={CALENDAR_COMPONENTS}
+            formats={{
+              timeGutterFormat: "HH:mm",
+              dayFormat: "ddd D",
+              eventTimeRangeFormat: () => "",
+            }}
+            className="min-h-0 flex-1"
+            eventPropGetter={(event: CalendarEvent) => getEventProps(event.bgColor)}
+            dayPropGetter={(date) => {
+              if (!overlapDays.has(dayjs(date).format("YYYY-MM-DD"))) return {};
 
-            return {
-              className: "overlap-day",
-            };
-          }}
+              return {
+                className: "overlap-day",
+              };
+            }}
+          />
+        </div>
+      ) : (
+        <MobileWeekCalendar
+          date={dayjs(currentDate)}
+          weekStart={range.start}
+          events={visibleEvents}
+          overlapDays={overlapDays}
+          loading={loading}
+          error={error}
+          onRetry={reload}
+          onSelectDate={(day) => setCurrentDate(day.startOf("day").toDate())}
+          onOpenDay={(day) => openDay(day.toDate())}
+          onAdd={(day) =>
+            openDrawer({ mode: "add", date: day.format("YYYY-MM-DD") })
+          }
+          onlyMine={onlyMine}
+          setOnlyMine={setOnlyMine}
         />
-      </div>
+      )}
       <ScheduleDrawer
         open={drawer.open}
         view={drawer.view}

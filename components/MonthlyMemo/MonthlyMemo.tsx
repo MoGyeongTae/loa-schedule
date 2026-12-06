@@ -16,10 +16,10 @@ import {
 } from "@/util/MonthlyMemo/memoMonth";
 
 const NAV_BUTTON_CLASS =
-  "flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-base leading-none text-fg-muted hover:bg-surface-muted hover:text-fg";
+  "flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-base leading-none text-fg-muted hover:bg-surface-muted hover:text-fg lg:h-7 lg:w-7";
 
 const MEMO_ACTION_CLASS =
-  "rounded-md px-2 py-1 text-xs text-fg-subtle hover:bg-surface-muted hover:text-fg";
+  "flex h-11 items-center rounded-md px-2.5 text-xs text-fg-subtle lg:h-auto lg:px-2 lg:py-1 hover:bg-surface-muted hover:text-fg";
 
 const emptyMessage = (month: string): string => {
   const diff = dayjs(`${month}-01`).diff(
@@ -81,7 +81,7 @@ const MonthlyMemo = () => {
   return (
     <section className="min-w-0 px-5 py-5">
       <div>
-        <div className="mb-3 flex items-center gap-2">
+        <div className="mb-3 flex items-center gap-1 lg:gap-2">
           <h2 className="text-lg font-semibold tracking-tight text-fg">
             월별 메모
           </h2>
@@ -97,7 +97,7 @@ const MonthlyMemo = () => {
             >
               ‹
             </button>
-            <p className="min-w-[5.5rem] text-center text-xs font-medium tracking-wide tabular-nums text-fg-muted">
+            <p className="min-w-[5.5rem] whitespace-nowrap text-center text-xs font-medium tracking-wide tabular-nums text-fg-muted">
               {formatMemoMonthLabel(month)}
             </p>
             <button
@@ -114,7 +114,7 @@ const MonthlyMemo = () => {
           </div>
           <Link
             href={`/memo/add?month=${month}`}
-            className="ml-auto shrink-0 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
+            className="ml-auto flex h-11 shrink-0 items-center rounded-full bg-surface-muted px-4 text-xs lg:h-auto lg:px-3 lg:py-1 font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
           >
             메모 추가
           </Link>
@@ -182,7 +182,7 @@ const MonthlyMemo = () => {
                         type="button"
                         disabled={deletingId !== null}
                         onClick={() => handleDelete(memo)}
-                        className="cursor-pointer rounded-full px-2 py-0.5 text-xs font-medium text-danger hover:bg-danger-soft disabled:cursor-default disabled:opacity-60"
+                        className="h-11 cursor-pointer rounded-full px-2.5 text-xs font-medium text-danger lg:h-auto lg:px-2 lg:py-0.5 hover:bg-danger-soft disabled:cursor-default disabled:opacity-60"
                       >
                         {deletingId === memo.id ? "삭제 중" : "삭제"}
                       </button>

@@ -125,7 +125,7 @@ const DayScheduleList = ({
               }}
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">
+                <p className="text-sm font-semibold break-words">
                   {event.person ? (
                     <span className="font-medium opacity-80">
                       {event.person} ·{" "}
@@ -150,7 +150,7 @@ const DayScheduleList = ({
                   disabled={deletingId === event.id}
                   onClick={() => handleDelete(event)}
                   aria-label={`${name} 삭제`}
-                  className="shrink-0 cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold text-danger hover:bg-danger-soft disabled:opacity-60"
+                  className="h-11 shrink-0 cursor-pointer rounded-md px-3 text-xs font-semibold text-danger sm:h-auto sm:px-2.5 sm:py-1 hover:bg-danger-soft disabled:opacity-60"
                 >
                   {deletingId === event.id ? "삭제 중" : "삭제"}
                 </button>

@@ -39,7 +39,7 @@ const ThemeToggle = () => {
       type="button"
       onClick={toggleTheme}
       aria-label={isDark ? "라이트 모드로 전환" : "다크 모드로 전환"}
-      className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-muted text-fg-muted hover:bg-surface-hover"
+      className="flex h-11 w-11 shrink-0 cursor-pointer items-center md:h-9 md:w-9 justify-center rounded-full bg-surface-muted text-fg-muted hover:bg-surface-hover"
     >
       {isDark ? (
         <svg

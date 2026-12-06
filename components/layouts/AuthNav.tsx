@@ -45,7 +45,7 @@ const AuthNav = () => {
   }
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-1 sm:gap-3">
       {displayName ? (
         <span
           title="로그인한 사용자"
@@ -65,7 +65,7 @@ const AuthNav = () => {
       <button
         type="button"
         onClick={handleLogout}
-        className="cursor-pointer whitespace-nowrap text-sm text-fg-muted hover:text-fg"
+        className="flex h-11 cursor-pointer items-center whitespace-nowrap px-2 text-sm text-fg-muted hover:text-fg md:h-auto md:px-0"
       >
         로그아웃
       </button>

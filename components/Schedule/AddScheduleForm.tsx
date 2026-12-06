@@ -212,7 +212,7 @@ const AddScheduleForm = ({
             <legend className={LABEL_CLASS}>
               요일
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {WEEKDAYS.map((weekday) => {
                 const selected = weekdays.includes(weekday.value);
 
@@ -222,7 +222,7 @@ const AddScheduleForm = ({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleWeekday(weekday.value)}
-                    className={`h-9 w-9 cursor-pointer rounded-full text-sm font-semibold transition-[background-color,color] duration-150 ease-soft ${
+                    className={`h-11 w-11 cursor-pointer rounded-full text-sm font-semibold sm:h-9 sm:w-9 transition-[background-color,color] duration-150 ease-soft ${
                       selected
                         ? "bg-brand text-brand-fg"
                         : "bg-surface-muted text-fg-muted hover:bg-surface-hover hover:text-fg"
@@ -257,7 +257,7 @@ const AddScheduleForm = ({
                   aria-pressed={selected}
                   title={item.label}
                   onClick={() => setColor(item.bg)}
-                  className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full ring-offset-2 ring-offset-surface transition-[box-shadow] duration-150 ease-soft ${swatch.className} ${
+                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full ring-offset-2 sm:h-8 sm:w-8 ring-offset-surface transition-[box-shadow] duration-150 ease-soft ${swatch.className} ${
                     selected ? "ring-2 ring-fg/60" : "hover:ring-2 hover:ring-line-strong"
                   }`}
                   style={swatch.style}

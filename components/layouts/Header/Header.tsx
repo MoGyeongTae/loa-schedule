@@ -4,7 +4,7 @@ import ThemeToggle from "@/components/layouts/ThemeToggle";
 
 const Header = () => {
   return (
-    <div className="fixed top-0 right-0 left-0 z-50 h-[76px] w-full border-b border-line bg-surface py-4">
+    <div className="fixed top-0 right-0 left-0 z-50 h-[60px] w-full border-b border-line bg-surface py-2 md:h-[76px] md:py-4">
       <div className="flex h-full items-center gap-3 px-4 sm:px-6">
         <h1 className="min-w-0">
           <Link
@@ -34,7 +34,7 @@ const Header = () => {
             </span>
           </Link>
         </h1>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
           <AuthNav />
           <ThemeToggle />
         </div>
