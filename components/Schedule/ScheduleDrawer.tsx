@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/ko";
 import AddScheduleForm from "@/components/Schedule/AddScheduleForm";
@@ -65,6 +65,17 @@ const ScheduleDrawer = ({
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
+  // 열림 세션: open 이 false→true 로 바뀔 때만 늘어난다 (다시 열 때 폼 상태 초기화용)
+  const [session, setSession] = useState(0);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setSession((value) => value + 1);
+  }
+  // 닫힘 슬라이드가 끝난 세션: 이후 내용을 언마운트해 일정 변경 구독·재조회를 멈춘다
+  const [closedSession, setClosedSession] = useState<number | null>(null);
+  const showContent = open || closedSession !== session;
+
   // 열릴 때: 이전 포커스 기억 → 패널로 포커스, 배경 스크롤 잠금 / 닫힐 때: 포커스 복귀
   useEffect(() => {
     if (!open) return;
@@ -108,10 +119,16 @@ const ScheduleDrawer = ({
       const last = focusable[focusable.length - 1];
       const active = document.activeElement;
 
-      if (event.shiftKey && (active === first || active === panelRef.current)) {
+      // 포커스된 버튼이 언마운트돼 패널 밖(body 등)에 있으면 패널 안으로 되돌린다
+      const outside = !(active && panelRef.current.contains(active));
+
+      if (
+        event.shiftKey &&
+        (outside || active === first || active === panelRef.current)
+      ) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && active === last) {
+      } else if (!event.shiftKey && (outside || active === last)) {
         event.preventDefault();
         first.focus();
       }
@@ -128,7 +145,7 @@ const ScheduleDrawer = ({
     <div
       // 닫힐 때는 슬라이드가 끝난 뒤(240ms) visibility 를 숨겨 포커스·스크린리더에서 빠지게 한다
       className={`fixed inset-0 z-[60] transition-[visibility] duration-0 ${
-        open ? "visible" : "invisible delay-[240ms]"
+        open ? "visible" : "pointer-events-none invisible delay-[240ms]"
       }`}
     >
       {/* 백드롭 */}
@@ -146,6 +163,15 @@ const ScheduleDrawer = ({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
+        onTransitionEnd={(event) => {
+          if (
+            !open &&
+            event.target === event.currentTarget &&
+            event.propertyName === "transform"
+          ) {
+            setClosedSession(session);
+          }
+        }}
         className={`absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col border-l border-line bg-surface shadow-[0_0_40px_rgba(13,16,21,0.18)] outline-none transition-[transform,opacity] duration-[240ms] ease-soft ${
           open ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
         }`}
@@ -215,10 +241,10 @@ const ScheduleDrawer = ({
         </header>
 
         <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
-          {view == null ? null : isAdd ? (
+          {view == null || !showContent ? null : isAdd ? (
             <AddScheduleForm
-              // 날짜가 바뀌면 폼 초기값을 새로 잡는다
-              key={`add-${view.date}`}
+              // 날짜가 바뀌거나 다시 열리면 폼 초기값을 새로 잡는다
+              key={`add-${session}-${view.date}`}
               date={view.date}
               embedded
               onDone={(savedDate) =>
