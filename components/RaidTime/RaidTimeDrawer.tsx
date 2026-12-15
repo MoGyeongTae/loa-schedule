@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -62,13 +61,28 @@ const CloseIcon = () => (
   </svg>
 );
 
+// <input type="time"> 은 24:00 을 표시하지 못하므로 서버 값 "24:00" 은 폼에서 23:59 로 보여 준다
+// (저장하면 23:59 로 바뀌며, 계산에는 1분 차이만 생긴다)
+const toFormTime = (time: string) => (time === "24:00" ? "23:59" : time);
+const toFormSettings = (settings: RaidTimeSettings): RaidTimeSettings => ({
+  weekday: settings.weekday.map((range) => ({
+    start_time: toFormTime(range.start_time),
+    end_time: toFormTime(range.end_time),
+  })),
+  weekend: settings.weekend.map((range) => ({
+    start_time: toFormTime(range.start_time),
+    end_time: toFormTime(range.end_time),
+  })),
+});
+
 type FormProps = {
   initial: RaidTimeSettings;
   canEdit: boolean;
-  // 저장한 값 반영 (저장 중 드로어를 닫아도 항상 호출)
+  // 저장한 값 반영 후 onDone 으로 드로어를 닫는다
   onSaved: (settings: RaidTimeSettings) => void;
-  // 이 폼이 아직 열린 드로어의 폼일 때만 닫는다
   onDone: () => void;
+  // 저장 중 여부를 드로어에 알려 닫기를 막는다
+  onSavingChange: (saving: boolean) => void;
   onCancel: () => void;
 };
 
@@ -77,14 +91,21 @@ const RaidTimeForm = ({
   canEdit,
   onSaved,
   onDone,
+  onSavingChange,
   onCancel,
 }: FormProps) => {
-  const [draft, setDraft] = useState<RaidTimeSettings>(initial);
+  const [draft, setDraft] = useState<RaidTimeSettings>(() =>
+    toFormSettings(initial),
+  );
   const [errors, setErrors] = useState<Partial<Record<RaidTimeKind, string>>>(
     {},
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSavingState] = useState(false);
+  const setSaving = (value: boolean) => {
+    setSavingState(value);
+    onSavingChange(value);
+  };
 
   const updateRanges = (
     kind: RaidTimeKind,
@@ -217,7 +238,8 @@ const RaidTimeForm = ({
               </ul>
             ) : (
               <ul className="divide-y divide-line">
-                {ranges.map((range, index) => (
+                {/* 읽기 전용은 서버 값 그대로(24:00 포함) 보여 준다 */}
+                {initial[kind].map((range, index) => (
                   <li key={index} className="py-1.5 text-sm tabular-nums text-fg">
                     {range.start_time}–{range.end_time}
                   </li>
@@ -260,6 +282,7 @@ const RaidTimeForm = ({
         <button
           type="button"
           onClick={onCancel}
+          disabled={saving}
           className="h-11 cursor-pointer rounded-lg px-4 text-sm font-medium text-fg-muted transition-[background-color,color] duration-150 ease-soft hover:bg-surface-muted hover:text-fg sm:h-10"
         >
           {canEdit ? "취소" : "닫기"}
@@ -297,20 +320,13 @@ const RaidTimeDrawer = ({
     if (open) setSession((value) => value + 1);
   }
 
-  // 저장 중 닫았다가 다시 열면, 이전 폼의 저장 완료가 새로 연 드로어를 닫지 않게 한다
-  const liveRef = useRef({ open, session });
-  useEffect(() => {
-    liveRef.current = { open, session };
-  }, [open, session]);
-  const closeIfCurrent = useCallback(
-    (formSession: number) => {
-      const live = liveRef.current;
-      if (live.open && live.session === formSession) onClose();
-    },
-    [onClose],
-  );
+  // 저장 중에는 닫기(취소·X·백드롭·Esc)를 막아, 닫았다 다시 연 드로어를 이전 저장 완료가 닫지 않게 한다
+  const [saving, setSaving] = useState(false);
+  const requestClose = useCallback(() => {
+    if (!saving) onClose();
+  }, [saving, onClose]);
 
-  const canPortal = useDrawerDialog(open, panelRef, onClose);
+  const canPortal = useDrawerDialog(open, panelRef, requestClose);
   if (!canPortal) return null;
 
   // document.body 바로 아래 최상위 레이어로 띄워 헤더·사이드바보다 위에 덮는다
@@ -322,7 +338,7 @@ const RaidTimeDrawer = ({
     >
       {/* 백드롭 */}
       <div
-        onClick={onClose}
+        onClick={requestClose}
         className={`absolute inset-0 bg-[#0d1015]/40 transition-opacity duration-200 ease-soft dark:bg-black/60 ${
           open ? "opacity-100" : "opacity-0"
         }`}
@@ -354,8 +370,9 @@ const RaidTimeDrawer = ({
           <button
             type="button"
             aria-label="닫기"
-            onClick={onClose}
-            className={ICON_BUTTON_CLASS}
+            onClick={requestClose}
+            disabled={saving}
+            className={`${ICON_BUTTON_CLASS} disabled:cursor-default disabled:opacity-60`}
           >
             <CloseIcon />
           </button>
@@ -368,8 +385,9 @@ const RaidTimeDrawer = ({
               initial={settings}
               canEdit={canEdit}
               onSaved={onSaved}
-              onDone={() => closeIfCurrent(session)}
-              onCancel={onClose}
+              onSavingChange={setSaving}
+              onDone={onClose}
+              onCancel={requestClose}
             />
           ) : null}
         </div>

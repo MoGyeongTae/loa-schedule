@@ -141,7 +141,7 @@ const RaidAvailableTime = ({
         </button>
       </div>
       <p className="mb-3 text-xs text-fg-subtle">
-        시간이 확정된 일정 기준 (종일·시간 미정 일정 제외)
+        시간이 확정된 일정 기준 (종일·시간 미정·자정 넘김 일정 제외)
       </p>
 
       {loading ? (

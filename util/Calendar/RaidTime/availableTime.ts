@@ -125,7 +125,7 @@ const toAllowedIntervals = (ranges: RaidTimeRange[]): MinuteInterval[] =>
   );
 
 // 바쁜 일정으로 셀 수 있는 일정만 그날 분 구간으로 변환:
-// 시간이 확정되고(종일·시간 미정 제외) start < end 이며 같은 날 안에 끝나는 일정
+// 시간이 확정되고(종일·시간 미정 제외) start < end 이며 같은 날 안에(자정 정각까지) 끝나는 일정
 export const toBusyInterval = (
   event: CalendarEvent,
 ): { date: string; interval: MinuteInterval } | null => {
@@ -134,13 +134,17 @@ export const toBusyInterval = (
   const start = dayjs(event.start);
   const end = dayjs(event.end);
   if (!start.isValid() || !end.isValid()) return null;
-  if (!start.isBefore(end) || !start.isSame(end, "day")) return null;
+  // 22:00~24:00 처럼 그날 자정에 끝나는 일정(다음 날 00:00 정각 종료)은 하루 끝(1440)까지로 본다
+  const endsAtMidnight = end.isSame(start.add(1, "day").startOf("day"));
+  if (!start.isBefore(end) || (!start.isSame(end, "day") && !endsAtMidnight)) {
+    return null;
+  }
 
   return {
     date: start.format("YYYY-MM-DD"),
     interval: {
       start: start.hour() * 60 + start.minute(),
-      end: end.hour() * 60 + end.minute(),
+      end: endsAtMidnight ? DAY_MINUTES : end.hour() * 60 + end.minute(),
     },
   };
 };
