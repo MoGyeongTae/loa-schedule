@@ -102,11 +102,9 @@ const RaidAvailableTime = ({
   );
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  // 저장 후 카드가 새 값으로 다시 계산된다 (드로어 닫기는 드로어가 처리)
   const handleSaved = useCallback(
-    (settings: RaidTimeSettings) => {
-      replace(settings);
-      setDrawerOpen(false);
-    },
+    (settings: RaidTimeSettings) => replace(settings),
     [replace],
   );
 

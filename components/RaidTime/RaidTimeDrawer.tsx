@@ -1,6 +1,13 @@
 "use client";
 
-import { useId, useRef, useState, type SubmitEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type SubmitEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import { useDrawerDialog } from "@/hooks/useDrawerDialog";
 import type {
@@ -58,11 +65,20 @@ const CloseIcon = () => (
 type FormProps = {
   initial: RaidTimeSettings;
   canEdit: boolean;
+  // 저장한 값 반영 (저장 중 드로어를 닫아도 항상 호출)
   onSaved: (settings: RaidTimeSettings) => void;
+  // 이 폼이 아직 열린 드로어의 폼일 때만 닫는다
+  onDone: () => void;
   onCancel: () => void;
 };
 
-const RaidTimeForm = ({ initial, canEdit, onSaved, onCancel }: FormProps) => {
+const RaidTimeForm = ({
+  initial,
+  canEdit,
+  onSaved,
+  onDone,
+  onCancel,
+}: FormProps) => {
   const [draft, setDraft] = useState<RaidTimeSettings>(initial);
   const [errors, setErrors] = useState<Partial<Record<RaidTimeKind, string>>>(
     {},
@@ -96,12 +112,15 @@ const RaidTimeForm = ({ initial, canEdit, onSaved, onCancel }: FormProps) => {
     try {
       const saved = await saveRaidTimes(draft);
       onSaved(saved);
+      onDone();
     } catch (error) {
       console.error("raid-times-save", error);
       setSubmitError(
         error instanceof RaidTimeRequestError && error.status === 403
           ? FORBIDDEN_MESSAGE
-          : (error instanceof Error && !(error instanceof TypeError)
+          : (error instanceof Error &&
+              !(error instanceof TypeError) &&
+              !(error instanceof SyntaxError)
               ? error.message
               : "") || "레이드 시간을 저장하지 못했습니다.",
       );
@@ -278,6 +297,19 @@ const RaidTimeDrawer = ({
     if (open) setSession((value) => value + 1);
   }
 
+  // 저장 중 닫았다가 다시 열면, 이전 폼의 저장 완료가 새로 연 드로어를 닫지 않게 한다
+  const liveRef = useRef({ open, session });
+  useEffect(() => {
+    liveRef.current = { open, session };
+  }, [open, session]);
+  const closeIfCurrent = useCallback(
+    (formSession: number) => {
+      const live = liveRef.current;
+      if (live.open && live.session === formSession) onClose();
+    },
+    [onClose],
+  );
+
   const canPortal = useDrawerDialog(open, panelRef, onClose);
   if (!canPortal) return null;
 
@@ -336,6 +368,7 @@ const RaidTimeDrawer = ({
               initial={settings}
               canEdit={canEdit}
               onSaved={onSaved}
+              onDone={() => closeIfCurrent(session)}
               onCancel={onClose}
             />
           ) : null}

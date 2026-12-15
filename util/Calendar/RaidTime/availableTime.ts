@@ -30,14 +30,22 @@ export type WeekAvailability = {
   totalMinutes: number;
 };
 
-// "HH:MM" -> 분 (잘못된 값이면 null, "24:00" 은 하루 끝으로 허용)
+// "HH:MM"(또는 "HH:MM:SS") -> 분 (잘못된 값이면 null, "24:00" 은 하루 끝으로 허용)
 export const parseTimeToMinutes = (time: string): number | null => {
-  const match = /^(\d{1,2}):(\d{2})/.exec(time);
+  const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time);
   if (!match) return null;
 
   const hour = Number(match[1]);
   const minute = Number(match[2]);
-  if (minute > 59 || hour > 24 || (hour === 24 && minute > 0)) return null;
+  const second = match[3] ? Number(match[3]) : 0;
+  if (
+    minute > 59 ||
+    second > 59 ||
+    hour > 24 ||
+    (hour === 24 && (minute > 0 || second > 0))
+  ) {
+    return null;
+  }
 
   return hour * 60 + minute;
 };

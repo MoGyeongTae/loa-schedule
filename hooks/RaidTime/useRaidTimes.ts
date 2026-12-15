@@ -7,7 +7,12 @@ import { fetchRaidTimes } from "@/util/Calendar/RaidTime/fetchRaidTimes";
 const DEFAULT_ERROR_MESSAGE = "레이드 시간을 불러오지 못했습니다.";
 
 const toErrorMessage = (error: unknown): string => {
-  if (!(error instanceof Error) || error instanceof TypeError) {
+  // 네트워크 오류(TypeError)·비JSON 응답(SyntaxError)은 원문 대신 기본 문구
+  if (
+    !(error instanceof Error) ||
+    error instanceof TypeError ||
+    error instanceof SyntaxError
+  ) {
     return DEFAULT_ERROR_MESSAGE;
   }
   return error.message || DEFAULT_ERROR_MESSAGE;
