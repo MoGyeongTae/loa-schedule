@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import dayjs from "dayjs";
+import { useMemo } from "react";
+import dayjs, { type Dayjs } from "dayjs";
 import "dayjs/locale/ko";
-import { useScheduleEvents } from "@/hooks/Calendar/useScheduleEvents";
 import type { CalendarEvent } from "@/types/Calendar/CalendarEvent";
+import type { EventDateRange } from "@/types/Calendar/EventDateRange";
 import { getEventSwatchProps } from "@/util/Calendar/Events/eventPalette";
-import { getFixedEvents } from "@/util/Calendar/Events/fixedEvents";
 import {
   formatMultiDayRange,
   getEventName,
@@ -14,8 +13,6 @@ import {
   isEventOnDay,
   isTimeUndetermined,
 } from "@/util/Calendar/Events/eventTime";
-import { sortEventsByTime } from "@/util/Calendar/Events/sortEventsByTime";
-import { getWeekRange } from "@/util/Calendar/week";
 
 const formatTime = (event: CalendarEvent): string => {
   // 여러 날에 걸친 종일 일정(고정 교대 일정 등)은 기간으로 표시
@@ -99,17 +96,25 @@ const SummaryList = ({
   </div>
 );
 
-// 홈 상단: 오늘 / 이번 주(WEEK_START_DAY 시작) 일정 요약
-const WeeklySummary = () => {
-  const [today] = useState(() => dayjs().startOf("day"));
-  const range = useMemo(() => getWeekRange(today), [today]);
-  const { events, loading, error, reload } = useScheduleEvents(range);
+type WeeklySummaryProps = {
+  today: Dayjs;
+  range: EventDateRange;
+  // 서버 일정 + 고정 일정(알바·교대)을 시간순으로 합친 이번 주 일정
+  weekEvents: CalendarEvent[];
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+};
 
-  // 서버 일정 + 고정 일정(알바·교대)을 함께 요약
-  const weekEvents = useMemo(
-    () => sortEventsByTime([...getFixedEvents(range), ...events]),
-    [range, events],
-  );
+// 홈 상단: 오늘 / 이번 주(WEEK_START_DAY 시작) 일정 요약 (데이터는 HomeSummary 가 불러와 넘긴다)
+const WeeklySummary = ({
+  today,
+  range,
+  weekEvents,
+  loading,
+  error,
+  onRetry,
+}: WeeklySummaryProps) => {
   const todayEvents = useMemo(
     () => weekEvents.filter((event) => isEventOnDay(event, today)),
     [weekEvents, today],
@@ -133,7 +138,7 @@ const WeeklySummary = () => {
             <p className="text-danger">{error}</p>
             <button
               type="button"
-              onClick={reload}
+              onClick={onRetry}
               className="mt-2 cursor-pointer rounded-full bg-surface-muted px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               다시 시도

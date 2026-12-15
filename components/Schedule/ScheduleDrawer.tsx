@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import "dayjs/locale/ko";
 import AddScheduleForm from "@/components/Schedule/AddScheduleForm";
 import DayScheduleList from "@/components/Schedule/DayScheduleList";
 import { useDaySchedule } from "@/hooks/Schedule/useDaySchedule";
+import { useDrawerDialog } from "@/hooks/useDrawerDialog";
 
 export type ScheduleDrawerView = {
   // day: 그 날짜 일정 목록, add: 일정 추가 폼
@@ -24,14 +25,9 @@ type ScheduleDrawerProps = {
   onClose: () => void;
 };
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 // 모바일은 44px 터치 타깃, sm 이상은 36px
 const ICON_BUTTON_CLASS =
   "flex h-11 w-11 shrink-0 sm:h-9 sm:w-9 cursor-pointer items-center justify-center rounded-full text-fg-muted transition-[background-color,color] duration-150 ease-soft hover:bg-surface-muted hover:text-fg";
-
-const noopSubscribe = () => () => {};
 
 const DayView = ({ date }: { date: string }) => {
   const { day, events, loading, error, reload } = useDaySchedule(date);
@@ -66,7 +62,6 @@ const ScheduleDrawer = ({
   onClose,
 }: ScheduleDrawerProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
   // 열림 세션: open 이 false→true 로 바뀔 때만 늘어난다 (다시 열 때 폼 상태 초기화용)
@@ -80,74 +75,7 @@ const ScheduleDrawer = ({
   const [closedSession, setClosedSession] = useState<number | null>(null);
   const showContent = open || closedSession !== session;
 
-  // 열릴 때: 이전 포커스 기억 → 패널로 포커스, 배경 스크롤 잠금 / 닫힐 때: 포커스 복귀
-  useEffect(() => {
-    if (!open) return;
-
-    const active = document.activeElement;
-    restoreFocusRef.current = active instanceof HTMLElement ? active : null;
-    const frame = requestAnimationFrame(() => panelRef.current?.focus());
-
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      cancelAnimationFrame(frame);
-      document.body.style.overflow = overflow;
-      const target = restoreFocusRef.current;
-      if (target?.isConnected) target.focus();
-    };
-  }, [open]);
-
-  // ESC 로 닫기 + Tab 포커스를 패널 안에 가두기
-  useEffect(() => {
-    if (!open) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== "Tab" || !panelRef.current) return;
-
-      const focusable = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE),
-      ).filter((element) => element.offsetParent !== null);
-      if (focusable.length === 0) {
-        event.preventDefault();
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-
-      // 포커스된 버튼이 언마운트돼 패널 밖(body 등)에 있으면 패널 안으로 되돌린다
-      const outside = !(active && panelRef.current.contains(active));
-
-      if (
-        event.shiftKey &&
-        (outside || active === first || active === panelRef.current)
-      ) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (outside || active === last)) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
-
-  // 포털 대상(document.body)은 브라우저에서만 있으므로 서버·하이드레이션 단계에서는 그리지 않는다
-  const canPortal = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
+  const canPortal = useDrawerDialog(open, panelRef, onClose);
 
   const heading = view ? formatTitle(view.date) : { title: "", sub: "" };
   const isAdd = view?.mode === "add";
