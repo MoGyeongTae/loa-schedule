@@ -31,7 +31,7 @@ export type WeekAvailability = {
 };
 
 // "HH:MM"(또는 "HH:MM:SS") -> 분 (잘못된 값이면 null, "24:00" 은 하루 끝으로 허용)
-export const parseTimeToMinutes = (time: string): number | null => {
+const parseTimeToMinutes = (time: string): number | null => {
   const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(time);
   if (!match) return null;
 
@@ -66,13 +66,13 @@ export const formatDuration = (minutes: number): string => {
 };
 
 // 월~금 = 평일, 토·일 = 주말
-export const getRaidTimeKind = (day: Dayjs): RaidTimeKind => {
+const getRaidTimeKind = (day: Dayjs): RaidTimeKind => {
   const weekday = day.day();
   return weekday === 0 || weekday === 6 ? "weekend" : "weekday";
 };
 
 // 겹치거나 맞닿은 구간을 합친다 (start 기준 정렬된 새 배열)
-export const mergeIntervals = (
+const mergeIntervals = (
   intervals: MinuteInterval[],
 ): MinuteInterval[] => {
   const sorted = intervals
@@ -93,7 +93,7 @@ export const mergeIntervals = (
 };
 
 // 병합된 base 구간들에서 병합된 busy 구간들을 뺀다
-export const subtractIntervals = (
+const subtractIntervals = (
   base: MinuteInterval[],
   busy: MinuteInterval[],
 ): MinuteInterval[] => {
@@ -126,7 +126,7 @@ const toAllowedIntervals = (ranges: RaidTimeRange[]): MinuteInterval[] =>
 
 // 바쁜 일정으로 셀 수 있는 일정만 그날 분 구간으로 변환:
 // 시간이 확정되고(종일·시간 미정 제외) start < end 이며 같은 날 안에(자정 정각까지) 끝나는 일정
-export const toBusyInterval = (
+const toBusyInterval = (
   event: CalendarEvent,
 ): { date: string; interval: MinuteInterval } | null => {
   if (event.allDay || !event.start || !event.end) return null;
